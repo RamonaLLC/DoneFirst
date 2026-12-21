@@ -1,0 +1,17 @@
+.picture{display:block;border-radius:50%;object-fit:cover;flex:none}
+.portraitEditor{display:flex;align-items:center;gap:16px;padding:2px 0 15px;border-bottom:1px solid var(--line)}
+.portraitImage .avatar{height:74px;width:74px}.portraitEditor .row{gap:15px}.uploadLabel{cursor:pointer;display:inline-flex!important;align-items:center;gap:6px}
+.notesShortcut{display:inline-flex;align-items:center;color:#076f58;gap:5px;font-size:14px;font-weight:650;min-height:38px;white-space:nowrap;position:relative}
+.notesShortcut span{background:#ffc769;color:#50360d;border-radius:12px;font-size:10px;padding:1px 5px;position:absolute;right:-5px;top:-2px}
+.messageCard{border:1px solid #f5e2b9;border-radius:15px;padding:16px;background:#fffaed}.messageCard.seen{border-color:var(--line);background:#f7f9f8}
+.messageCard p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.52;margin-top:8px}.messageCard small{font-size:12px}
+#noteForm textarea{min-height:118px;resize:vertical;width:100%;font:inherit;padding:13px;border-radius:12px;line-height:1.5;border:1px solid #cfdbd6}
+.unpaidBox{background:#fffbf3;border-color:#f0dfbd}.unpaidBox h3{font-size:25px;color:#8d4c08}.unpaidBox>.spread:first-child{color:#864c14}
+.refundSum{border-top:1px solid #f0dfbd;padding-top:12px}.refundSum b{color:#047457}
+@media(min-width:771px) and (max-width:1220px){.bar{gap:14px}.nav button .ico,.notesShortcut .ico{display:none}.nav{gap:13px}.actions{gap:7px}}
+@media(min-width:771px) and (max-width:970px){.bar{gap:8px;width:97%}.brand .logo{font-size:19px}.bar .brand{gap:4px}.brand>svg{width:30px}.nav{gap:8px}.nav button,.bar .switch,.notesShortcut{font-size:12px}.nav button{gap:3px}.actions{gap:5px}.bar .switch{padding:0 6px}.actions .round{width:32px;height:32px}.nav .dotCount{min-width:14px}}
+@media(max-width:770px){.notesShortcut{font-size:13px}.notesShortcut .ico{display:none}.workList .unpaidBox{order:-1}.unpaidBox{padding:17px}.moneyGrid .wallet h2{margin-top:8px}}
+@media(max-width:490px){.bar .actions{gap:6px}.bar .switch{padding:0 6px;font-size:11px}.notesShortcut{font-size:12px}.bar .brand{gap:3px}.bar .brand>svg{width:29px}.portraitEditor .row{gap:10px}.uploadLabel,.portraitEditor .link{font-size:13px}}
+@media(max-width:380px){.bar .logo{font-size:17px}.bar .actions{gap:5px}.bar .switch{padding:0 5px}.bar .profile .avatar,.bar .round{width:31px;height:31px}.bar .bell{width:26px}.bar .brand>svg{width:24px}.portraitImage .avatar{width:58px;height:58px}}
+@media(max-width:338px){.bar .logo{font-size:16px}.bar .actions{gap:3px}.bar .switch{font-size:10px}.bar .brand>svg{width:20px}}
+@media(max-width:770px){.moneyGrid .workList .hasUnpaid{order:-2}.moneyGrid>.workList>.panel:first-child:not(.unpaidBox){order:-3}}

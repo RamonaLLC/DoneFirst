@@ -1,0 +1,14 @@
+✔ owner identity, browser origin and phone-only profile isolation (223.3164ms)
+✔ two phones share simultaneous notes, installation review, limits, proof and approval (93.2676ms)
+✔ practice payments are separate from app rules and proof credits only once (64.3667ms)
+✔ password recovery invalidates old sessions and account removal permits a fresh family (160.1126ms)
+✔ phone connection diagnostic checks an isolated record, then removes it (30.3194ms)
+✔ two phones share cutoff, cancellation, monthly payout and a single receipt after missed syncs (73.241ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 837.1802

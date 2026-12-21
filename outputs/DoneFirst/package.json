@@ -1,0 +1,8 @@
+{
+  "name":"donefirst-family",
+  "private":true,
+  "version":"0.5.0",
+  "description":"Family app access, daily tests and chore review",
+  "engines":{"node":">=24"},
+  "scripts":{"start":"node server.js","build":"node build.js","test":"node --test tests/*.test.js"}
+}
