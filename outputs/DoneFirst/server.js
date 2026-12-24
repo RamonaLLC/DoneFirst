@@ -13,6 +13,7 @@ const wake=require('./apns');
 const storage=require('./storage');
 const consent=require('./consent');
 const privacy=require('./privacy');
+const {legalPage}=require('./legal-page');
 const {cleanJpeg}=require('./image-privacy');
 const kidConsent=require('./kid-consent');
 const derive=promisify(scrypt);
@@ -112,12 +113,12 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
     if(req.method==='GET'&&url==='/healthz')return reply({status:'ok',service:'DoneFirst'});
     if(releaseMode&&req.method==='GET'&&url==='/preview')return reply({error:'Sample preview is not available on the production service.'},404);
     if(req.method==='GET'&&url==='/terms'){
-      res.writeHead(termsNotice?200:503,{'Content-Type':'text/plain; charset=utf-8'});
-      return res.end(termsNotice||'The production terms have not been approved for this test build.');
+      res.writeHead(termsNotice?200:503,{'Content-Type':'text/html; charset=utf-8'});
+      return res.end(legalPage('Terms of use',termsNotice||'The production terms have not been approved for this test build.'));
     }
     if(req.method==='GET'&&url==='/privacy'){
-      res.writeHead(releaseMode?200:503,{'Content-Type':'text/plain; charset=utf-8'});
-      return res.end(releaseMode?policyNotice:'DoneFirst is a private test build. The public privacy notice has not been approved for this environment. Do not enter real child data.');
+      res.writeHead(releaseMode?200:503,{'Content-Type':'text/html; charset=utf-8'});
+      return res.end(legalPage('Privacy notice',releaseMode?policyNotice:'DoneFirst is a private test build. The public privacy notice has not been approved for this environment. Do not enter real child data.'));
     }
     if(req.method==='GET'&&url==='/parent-consent'){
       if(releaseMode&&kidProvider){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(readFileSync(join(__dirname,'parent-consent.html'),'utf8'));}
@@ -374,7 +375,25 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
         limit(auth.token,120,60000);
         need(body.op!=='usage','Only a device monitor can report usage.');
         if(releaseMode&&['submit','choreSubmit','portrait'].includes(body.op)&&body.photo!=='')body.photo=cleanJpeg(body.photo,body.op==='portrait'?256:900);
-        if(releaseMode&&body.op==='settings')need(parent&&Number.isInteger(body.age)&&body.age>=4&&body.age<=17,'Child profiles support ages 4–17 only. Remove adult profiles.');
+        if(releaseMode&&body.op==='settings'){
+          need(parent&&Number.isInteger(body.age)&&body.age>=4&&body.age<=17,'Child profiles support ages 4–17 only. Remove adult profiles.');
+          need(body.age===consent.approvedAge(db,fid,body.kid),'Changing the verified child age requires new parental consent. Contact DoneFirst support.');
+        }
+        if(releaseMode&&parent&&body.op!=='addKid'){
+          // With withdrawn consent parents can still view and erase their child's
+          // existing data, review submitted work, undo rules and release access.
+          // No new assignments, profile data or restrictions for that child.
+          const limited=['read','review','choreReview','remove','choreCancel','choreRemovePlan'].includes(body.op)||
+            body.op==='portrait'&&body.photo===''||body.op==='skip'&&body.on===true;
+          const targets=body.op==='chorePlan'?(Array.isArray(body.plan?.items)?
+            [...new Set(body.plan.items.flatMap(i=>Array.isArray(i?.kids)?i.kids:[]))]:[]):[body.kid];
+          if(!limited){
+            for(const id of targets)need(fam.kids.some(k=>k.id===id)&&await currentConsent(fid,id),'Current verified parent consent is required for every affected child. You can still review or delete existing data.');
+            // Re-check after asynchronous provider lookups, preventing stale
+            // saves from restoring a concurrently removed sibling/receipt.
+            need(query('SELECT token FROM sessions WHERE token=? AND expires>?').get(auth.token,time())&&query('SELECT revision FROM households WHERE id=?').get(fid)?.revision===row.revision,'Family changed. Refresh and try again.');
+          }
+        }
         const authorization=releaseMode&&body.op==='addKid'?(need(parent&&body.guardian==='yes','Only the verified parent or guardian can enroll a child.'),consent.lookup(db,body.consentCode,row.email,'add-child',now)):null;
         if(authorization){await verifyEnrollment(authorization);need(query('SELECT token FROM sessions WHERE token=? AND expires>?').get(auth.token,time())&&query('SELECT revision FROM households WHERE id=?').get(fid)?.revision===row.revision,'Family changed. Refresh and try again.');body.name='Child';}
         const result=Core.apply(fam,who,body,t,questions);

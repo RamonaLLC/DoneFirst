@@ -48,6 +48,7 @@ function render(){
   ${k.daily.skip&&personal?`<div class="spread dayPass"><span>${icon('Sun',19)} Full access until midnight</span>${parent?link('skip','End pass'):''}</div>`:''}
   ${!parent&&page==='home'?timeAlerts().map(timeBanner).join(''):''}
   ${body}
+  ${childPrivacyLink()}
   <div class="footer">${parent&&personal?link('skip',k.daily.skip?'End day pass':'Skip today’s blocks','SkipForward'):''}<div class="row">${icon('Clock3',16)}<span>Resets at midnight · ${esc(family.zone.replaceAll('_',' '))}</span></div>${parent?link('settings','Settings','Settings2'):demo?link('settings','Preview controls','Settings2'):link('go:device','Device details','Settings')}</div></main>`;
   announce();
   if(window.daykeyPendingLimit&&!parent&&v.entries.some(e=>e.available&&e.rule.id===window.daykeyPendingLimit)){const pendingId=window.daykeyPendingLimit;delete window.daykeyPendingLimit;openDue(pendingId);}

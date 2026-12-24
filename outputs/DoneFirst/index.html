@@ -966,6 +966,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)],es
 const root=$('#app'),modal=$('#sheet'),demo=location.protocol==='file:'||location.pathname==='/preview';
 const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',key='daykey.preview.3';
 const releaseMode=!demo&&document.body.dataset.release==='true';
+const childPrivacyLink=()=>releaseMode&&who?.role==='child'?'<a class="link" href="/privacy">Privacy notice</a>':'';
 const privacyLinks=()=>releaseMode?'<div class="row wrapline"><a class="link" href="/privacy">Privacy notice</a><a class="link" href="/terms">Terms of service</a>'+(who?.role==='child'?'':'<a class="link" href="/parent-consent">Parent consent</a><a class="link" href="/delete-account">Delete account and data</a>')+'</div>':'';
 let family,who,t,k,v,devices=[],email='',revision=0,kidId='',page='menu',panel='',pending=[],demoStore,offset=0,filter='all',noticeTimer,offline=false,bridgeReady=false,working=false;
 const formatTime=s=>{const [h,m]=s.split(':');return (+h%12||12)+':'+m+(+h>=12?' PM':' AM')};
@@ -1148,6 +1149,7 @@ function render(){
   ${k.daily.skip&&personal?`<div class="spread dayPass"><span>${icon('Sun',19)} Full access until midnight</span>${parent?link('skip','End pass'):''}</div>`:''}
   ${!parent&&page==='home'?timeAlerts().map(timeBanner).join(''):''}
   ${body}
+  ${childPrivacyLink()}
   <div class="footer">${parent&&personal?link('skip',k.daily.skip?'End day pass':'Skip today’s blocks','SkipForward'):''}<div class="row">${icon('Clock3',16)}<span>Resets at midnight · ${esc(family.zone.replaceAll('_',' '))}</span></div>${parent?link('settings','Settings','Settings2'):demo?link('settings','Preview controls','Settings2'):link('go:device','Device details','Settings')}</div></main>`;
   announce();
   if(window.daykeyPendingLimit&&!parent&&v.entries.some(e=>e.available&&e.rule.id===window.daykeyPendingLimit)){const pendingId=window.daykeyPendingLimit;delete window.daykeyPendingLimit;openDue(pendingId);}
@@ -1345,8 +1347,8 @@ function settings(section=''){
  ${portraitControls(k)}
  ${suggestionPanel()}
  ${form('settingsForm',`
- <section class="tight"><h3>Learning profile</h3><div class="pair">${select('age','Age',Array.from({length:releaseMode?14:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
- <p id="gradeInfo" class="sub">${learningText(age,k.grade)}</p>
+ <section class="tight"><h3>Learning profile</h3><div class="pair">${releaseMode?input('Verified age','age','',2,age,'readonly aria-label="Verified child age"'):select('age','Age',Array.from({length:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
+ <p id="gradeInfo" class="sub">${learningText(age,k.grade)}</p>${releaseMode?'<p class="hint">The age must match the verified consent. To correct it or update it for a birthday, contact DoneFirst support before changing the profile.</p>':''}
  <small>Question sets rotate daily. ${demo?'The preview uses a saved copy of public data.':'The service checks public data every 14 days.'} World Bank and USGS data from ${new Date(factsDate).toLocaleDateString()}.</small></section>
  <section class="gap" id="emergencySection"><div class="row">${icon('Phone',18)}<h3>Emergency numbers</h3></div>
  <div class="tight" id="numbers">${(k.numbers?.length?k.numbers:['']).map(n=>contactField(n)).join('')}</div>
@@ -1620,6 +1622,7 @@ function task(rid,i,round){
   photoData='';
   sheet('task',esc(x.title),`<div class="gap">
   <div class="hint">${x.early?'Finish early to keep access to':'Unlocks'} ${esc(appNames(r))} when all required tasks are done.</div>
+  ${childPrivacyLink()}
   ${quiz?`<div class="row">${tile('GraduationCap','violet')}<div><b>Level ${Core.levelOf(r.quiz)}/10 · ${r.quiz.count} questions</b><small>Get at least ${Math.ceil(r.quiz.count*r.quiz.pass/100)} correct to pass (${r.quiz.pass}%).</small></div></div>`:''}
   ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:x.photoRequired?'A parent approved this chore.':'Marked done without a photo.'):x.state==='pending'?empty('Clock3','Sent for review','The linked apps stay blocked until your parent approves the photo.'):`
   ${x.state==='retry'&&!isParent()&&!x.photoRequired?'<p class="hint warn">Your parent sent this chore back. Finish it before marking it done again.</p>':''}
@@ -1674,6 +1677,7 @@ function question(){
  <div class="spread"><span class="sub">Question ${index+1} of ${questions.length}</span>${pill('Pass at '+session.pass+'%','Target','green')}</div>
  <h2 class="question">${esc(q.prompt)}</h2>
  ${q.tip?`<div class="hint tip"><b>${icon('Lightbulb',17)} Tip</b> ${esc(q.tip)}</div>`:''}
+ ${childPrivacyLink()}
  <div class="answers">${q.options.map((opt,i)=>`<button class="choice ${answers[index]===i?'on':''}" data-do="answer:${i}"><strong>${'ABCD'[i]}</strong>${esc(opt)}</button>`).join('')}</div>
  <div class="spread">${index?btn('prev','Back','ChevronLeft','secondary'):'<span></span>'}<button class="btn" data-do="next" ${answers[index]===undefined?'disabled':''}>${index===questions.length-1?'Check score':'Next'}${icon('ArrowRight',17)}</button></div></div>`);
 }
@@ -1724,7 +1728,7 @@ function hub(){
  const action=!parent?'':tasks?`<div class="planActions">${btn('chorePlan',plan?(plan.month===currentMonth()?'Edit plan':'Reuse plan'):'Create plan',plan?'Pencil':'Plus')}${plan||activeChores().length?btn('choreRemoveList','Remove chore','Trash2','secondary'):''}</div>`:btn('addKid','Add child','Plus');
  const childInfo=`<div class="stack"><div class="panel pad row">${avatar(k)}<div><h2>${esc(k.name)}</h2><small>Age ${k.age||10} · ${gradeName(Core.gradeOf(k))}</small></div></div>${devicePage()}</div>`;
  const subtitle=tasks?monthText(currentMonth())+' · '+(parent?'All children':esc(k.name)):parent?'Children, profiles and linked devices':'Profile and device';
- root.innerHTML=header()+`<main class="wrap hub">${main?menu():back+`<div class="title"><div class="flex"><h1>${title}</h1><div class="sub">${subtitle}</div></div>${action}</div>`+(tasks?choresPage():parent?familyPage():childInfo)}</main>`;
+ root.innerHTML=header()+`<main class="wrap hub">${main?menu():back+`<div class="title"><div class="flex"><h1>${title}</h1><div class="sub">${subtitle}</div></div>${action}</div>`+(tasks?choresPage():parent?familyPage():childInfo)}${childPrivacyLink()}</main>`;
 }
 function choreRow(item){
  const p=kidFor(item.kid),state=item.state;
@@ -1842,7 +1846,7 @@ function choreTask(id){
  else action=`<p class="sub">Send a photo before ${endText(x.cutoff)}. Keep people and private details out of the photo.</p>
   <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
   <button class="btn" data-do="choreSubmit:${id}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`;
- sheet('choreTask:'+id+':'+x.state+':'+(x.proof||'')+':'+(x.photoRequired!==false),esc(x.title),`<div class="gap"><div class="row"><div class="profile">${avatar(p)}</div><div><b>${esc(p.name)}</b><small>${shortDate(x.due)} · ${endText(x.cutoff)} · ${x.n} of ${x.count}</small></div></div>${x.note?`<div class="hint warn">${esc(x.note)}</div>`:''}${action}</div>`);
+ sheet('choreTask:'+id+':'+x.state+':'+(x.proof||'')+':'+(x.photoRequired!==false),esc(x.title),`<div class="gap"><div class="row"><div class="profile">${avatar(p)}</div><div><b>${esc(p.name)}</b><small>${shortDate(x.due)} · ${endText(x.cutoff)} · ${x.n} of ${x.count}</small></div></div>${x.note?`<div class="hint warn">${esc(x.note)}</div>`:''}${childPrivacyLink()}${action}</div>`);
 }
 let cancelSelection=null;
 function removalList(){

@@ -8,6 +8,7 @@ function task(rid,i,round){
   photoData='';
   sheet('task',esc(x.title),`<div class="gap">
   <div class="hint">${x.early?'Finish early to keep access to':'Unlocks'} ${esc(appNames(r))} when all required tasks are done.</div>
+  ${childPrivacyLink()}
   ${quiz?`<div class="row">${tile('GraduationCap','violet')}<div><b>Level ${Core.levelOf(r.quiz)}/10 · ${r.quiz.count} questions</b><small>Get at least ${Math.ceil(r.quiz.count*r.quiz.pass/100)} correct to pass (${r.quiz.pass}%).</small></div></div>`:''}
   ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:x.photoRequired?'A parent approved this chore.':'Marked done without a photo.'):x.state==='pending'?empty('Clock3','Sent for review','The linked apps stay blocked until your parent approves the photo.'):`
   ${x.state==='retry'&&!isParent()&&!x.photoRequired?'<p class="hint warn">Your parent sent this chore back. Finish it before marking it done again.</p>':''}
@@ -62,6 +63,7 @@ function question(){
  <div class="spread"><span class="sub">Question ${index+1} of ${questions.length}</span>${pill('Pass at '+session.pass+'%','Target','green')}</div>
  <h2 class="question">${esc(q.prompt)}</h2>
  ${q.tip?`<div class="hint tip"><b>${icon('Lightbulb',17)} Tip</b> ${esc(q.tip)}</div>`:''}
+ ${childPrivacyLink()}
  <div class="answers">${q.options.map((opt,i)=>`<button class="choice ${answers[index]===i?'on':''}" data-do="answer:${i}"><strong>${'ABCD'[i]}</strong>${esc(opt)}</button>`).join('')}</div>
  <div class="spread">${index?btn('prev','Back','ChevronLeft','secondary'):'<span></span>'}<button class="btn" data-do="next" ${answers[index]===undefined?'disabled':''}>${index===questions.length-1?'Check score':'Next'}${icon('ArrowRight',17)}</button></div></div>`);
 }

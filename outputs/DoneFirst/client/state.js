@@ -3,6 +3,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)],es
 const root=$('#app'),modal=$('#sheet'),demo=location.protocol==='file:'||location.pathname==='/preview';
 const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',key='daykey.preview.3';
 const releaseMode=!demo&&document.body.dataset.release==='true';
+const childPrivacyLink=()=>releaseMode&&who?.role==='child'?'<a class="link" href="/privacy">Privacy notice</a>':'';
 const privacyLinks=()=>releaseMode?'<div class="row wrapline"><a class="link" href="/privacy">Privacy notice</a><a class="link" href="/terms">Terms of service</a>'+(who?.role==='child'?'':'<a class="link" href="/parent-consent">Parent consent</a><a class="link" href="/delete-account">Delete account and data</a>')+'</div>':'';
 let family,who,t,k,v,devices=[],email='',revision=0,kidId='',page='menu',panel='',pending=[],demoStore,offset=0,filter='all',noticeTimer,offline=false,bridgeReady=false,working=false;
 const formatTime=s=>{const [h,m]=s.split(':');return (+h%12||12)+':'+m+(+h>=12?' PM':' AM')};

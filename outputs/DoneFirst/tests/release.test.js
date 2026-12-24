@@ -26,7 +26,7 @@ test('release enrollment requires authoritative managed consent, child roles are
   }};
   const parent=client(),child=client(),agent=client(),unverified=client();
   const credentials={email:'guardian@example.invalid',password:randomBytes(20).toString('hex'),zone:'UTC',guardian:'yes'};
-  a.equal(await (await fetch(base+'/privacy')).text(),policy);
+  const notice=await fetch(base+'/privacy');a.equal(notice.status,200);a.match(notice.headers.get('content-type'),/text\/html/);a.ok((await notice.text()).includes(policy));
   a.match(await (await fetch(base+'/parent-consent')).text(),/Verified guardian consent/);
   a.match(await (await fetch(base+'/delete-account')).text(),/data-release="true"/);
   await unverified('signup',{...credentials,name:'Do not store'},400);
@@ -95,7 +95,8 @@ test('managed provider adapter requires guardian challenge, matching approver an
   const request=async(url,options)=>{
     a.equal(url.hostname,'game-api.test.k-id.com');a.equal(options.headers.Authorization,'Bearer '+apiKey);a.equal(options.redirect,'error');
     const route=url.pathname.replace('/api/v1','');
-    const session={sessionId,status:'ACTIVE',ageStatus:'DIGITAL_MINOR',permissions:[{name:'family-controls',managedBy:'GUARDIAN',enabled:allowed}]};
+    const session={sessionId,kuid:randomUUID(),status:'ACTIVE',ageStatus:'DIGITAL_MINOR',permissions:[{name:'family-controls',managedBy:'GUARDIAN',enabled:allowed}]};
+    if(route==='/age-gate/get-requirements')return Response.json({shouldDisplay:true,approvedAgeCollectionMethods:['age-slider','date-of-birth']});
     if(route==='/age-gate/check'){
       const input=JSON.parse(options.body);a.equal(input.age,8);a.ok(!input.dateOfBirth);a.ok(!input.email);
       if(phase==='direct')return Response.json({status:'PASS',session:{...session,ageStatus:'LEGAL_ADULT'}});

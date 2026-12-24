@@ -13,8 +13,8 @@ function settings(section=''){
  ${portraitControls(k)}
  ${suggestionPanel()}
  ${form('settingsForm',`
- <section class="tight"><h3>Learning profile</h3><div class="pair">${select('age','Age',Array.from({length:releaseMode?14:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
- <p id="gradeInfo" class="sub">${learningText(age,k.grade)}</p>
+ <section class="tight"><h3>Learning profile</h3><div class="pair">${releaseMode?input('Verified age','age','',2,age,'readonly aria-label="Verified child age"'):select('age','Age',Array.from({length:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
+ <p id="gradeInfo" class="sub">${learningText(age,k.grade)}</p>${releaseMode?'<p class="hint">The age must match the verified consent. To correct it or update it for a birthday, contact DoneFirst support before changing the profile.</p>':''}
  <small>Question sets rotate daily. ${demo?'The preview uses a saved copy of public data.':'The service checks public data every 14 days.'} World Bank and USGS data from ${new Date(factsDate).toLocaleDateString()}.</small></section>
  <section class="gap" id="emergencySection"><div class="row">${icon('Phone',18)}<h3>Emergency numbers</h3></div>
  <div class="tight" id="numbers">${(k.numbers?.length?k.numbers:['']).map(n=>contactField(n)).join('')}</div>

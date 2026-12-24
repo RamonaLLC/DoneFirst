@@ -13,10 +13,15 @@ function init(db){
     version TEXT NOT NULL, verified_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS child_consents(
     child_id TEXT PRIMARY KEY, fid TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
-    method TEXT NOT NULL, receipt TEXT NOT NULL, version TEXT NOT NULL, verified_at INTEGER NOT NULL);
+    method TEXT NOT NULL, receipt TEXT NOT NULL, version TEXT NOT NULL, verified_at INTEGER NOT NULL,
+    age INTEGER NOT NULL CHECK(age BETWEEN 4 AND 17));
     CREATE UNIQUE INDEX IF NOT EXISTS child_consents_unique_receipt ON child_consents(receipt);
     CREATE TABLE IF NOT EXISTS device_control_consents(
     device TEXT PRIMARY KEY REFERENCES sessions(device) ON DELETE CASCADE, approved_at INTEGER NOT NULL);`);
+  // Never guess the age originally covered by an older receipt. An existing
+  // populated release database must be reviewed or re-enrolled before use.
+  if(!db.prepare('PRAGMA table_info(child_consents)').all().some(c=>c.name==='age'))
+    db.exec('ALTER TABLE child_consents ADD COLUMN age INTEGER CHECK(age BETWEEN 4 AND 17)');
 }
 // Operator-only issuance. The receipt is an opaque reference to an actual
 // separately verified consent record, never an identity document or signature.
@@ -46,16 +51,17 @@ function lookup(db,code,email,purpose,now){
 // replayed even if another request raced the initial lookup.
 function consume(db,row,fid,childId,now){
   need(db.prepare('DELETE FROM parent_consent_codes WHERE code_hash=? AND expires_at>?').run(row.code_hash,now).changes===1,'Consent code expired or already used.');
-  db.prepare('INSERT INTO child_consents VALUES(?,?,?,?,?,?)').run(childId,fid,row.method,row.receipt,row.version,row.verified_at);
+  db.prepare('INSERT INTO child_consents(child_id,fid,method,receipt,version,verified_at,age) VALUES(?,?,?,?,?,?,?)').run(childId,fid,row.method,row.receipt,row.version,row.verified_at,row.age);
 }
-function approved(db,fid,childId){
-  return !!db.prepare('SELECT 1 FROM child_consents WHERE fid=? AND child_id=? AND version=?').get(fid,childId,NOTICE_VERSION);
+function approvedAge(db,fid,childId){
+  return db.prepare('SELECT age FROM child_consents WHERE fid=? AND child_id=? AND version=? AND age BETWEEN 4 AND 17').get(fid,childId,NOTICE_VERSION)?.age;
 }
+function approved(db,fid,childId){return Number.isInteger(approvedAge(db,fid,childId));}
 function checkFamilies(db,decode){
   for(const row of db.prepare('SELECT id,family FROM households').all()){
     const family=decode(row.id,row.family);
-    if(family.kids.some(k=>!approved(db,row.id,k.id)||!Number.isInteger(k.age)||k.age<4||k.age>17))
+    if(family.kids.some(k=>!approved(db,row.id,k.id)||approvedAge(db,row.id,k.id)!==k.age))
       throw Error('Existing child data lacks current parent consent. Keep it private and use a separate release database or an operator-reviewed migration.');
   }
 }
-module.exports={NOTICE_VERSION,init,issue,lookup,consume,approved,checkFamilies};
+module.exports={NOTICE_VERSION,init,issue,lookup,consume,approved,approvedAge,checkFamilies};

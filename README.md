@@ -2,12 +2,13 @@
 
 Family app access, learning activities and household chores for parent-operated child accounts (ages 4–17).
 
-**Release status:** Source and preparation materials for 0.10 are consolidated here. All 46 automated core/server/private-browser tests and two browser UI checks passed, and an isolated Android debug App Bundle compiled with zero lint errors. This is **not a published or production-signed Play build**. Live HTTPS hosting, k-ID product and verifiable parental-consent testing, operator-approved privacy/terms, authorized physical-device testing, upload signing and Play Console review remain outstanding.
+**Release status:** Source and preparation materials for 0.10 are consolidated here. All 53 automated core/server/private-browser tests and three browser UI checks passed, and an isolated Android debug App Bundle compiled with zero lint errors. This is **not a published or production-signed Play build**. Live HTTPS hosting, k-ID product and verifiable parental-consent testing, operator-approved privacy/terms, authorized physical-device testing, final production bundle signing and Play Console review remain outstanding. A separate upload identity was prepared privately; production still requires the confirmed package and actual HTTPS origin.
 
 ## Start here
 - [Release readiness and test checklist](outputs/DoneFirst/PLAY_STORE_READINESS.md)
 - [Google Cloud deployment handoff](outputs/DoneFirst/GOOGLE_CLOUD_HANDOFF.md)
 - [Verified test results](outputs/DoneFirst/QA_RESULTS.md)
+- [Local k-ID sandbox setup](outputs/DoneFirst/KID_SANDBOX.md), [direct parent notice draft](outputs/DoneFirst/PARENT_DIRECT_NOTICE_DRAFT.txt) and [security/retention review](outputs/DoneFirst/DATA_RETENTION_REVIEW.md)
 - [Privacy notice draft](outputs/DoneFirst/PRIVACY_NOTICE_DRAFT.txt) and [terms draft](outputs/DoneFirst/TERMS_DRAFT.txt) — require operator review before publishing.
 - [Store listing draft](outputs/DoneFirst/STORE_LISTING_DRAFT.md) and [fictional-data store assets](outputs/DoneFirst/store-assets/)
 - [Application source](outputs/DoneFirst/) and [Android Gradle project](outputs/DoneFirst/native/android/)

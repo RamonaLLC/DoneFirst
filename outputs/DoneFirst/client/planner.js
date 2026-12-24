@@ -80,7 +80,7 @@ function choreTask(id){
  else action=`<p class="sub">Send a photo before ${endText(x.cutoff)}. Keep people and private details out of the photo.</p>
   <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
   <button class="btn" data-do="choreSubmit:${id}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`;
- sheet('choreTask:'+id+':'+x.state+':'+(x.proof||'')+':'+(x.photoRequired!==false),esc(x.title),`<div class="gap"><div class="row"><div class="profile">${avatar(p)}</div><div><b>${esc(p.name)}</b><small>${shortDate(x.due)} · ${endText(x.cutoff)} · ${x.n} of ${x.count}</small></div></div>${x.note?`<div class="hint warn">${esc(x.note)}</div>`:''}${action}</div>`);
+ sheet('choreTask:'+id+':'+x.state+':'+(x.proof||'')+':'+(x.photoRequired!==false),esc(x.title),`<div class="gap"><div class="row"><div class="profile">${avatar(p)}</div><div><b>${esc(p.name)}</b><small>${shortDate(x.due)} · ${endText(x.cutoff)} · ${x.n} of ${x.count}</small></div></div>${x.note?`<div class="hint warn">${esc(x.note)}</div>`:''}${childPrivacyLink()}${action}</div>`);
 }
 let cancelSelection=null;
 function removalList(){

@@ -38,7 +38,7 @@ function hub(){
  const action=!parent?'':tasks?`<div class="planActions">${btn('chorePlan',plan?(plan.month===currentMonth()?'Edit plan':'Reuse plan'):'Create plan',plan?'Pencil':'Plus')}${plan||activeChores().length?btn('choreRemoveList','Remove chore','Trash2','secondary'):''}</div>`:btn('addKid','Add child','Plus');
  const childInfo=`<div class="stack"><div class="panel pad row">${avatar(k)}<div><h2>${esc(k.name)}</h2><small>Age ${k.age||10} · ${gradeName(Core.gradeOf(k))}</small></div></div>${devicePage()}</div>`;
  const subtitle=tasks?monthText(currentMonth())+' · '+(parent?'All children':esc(k.name)):parent?'Children, profiles and linked devices':'Profile and device';
- root.innerHTML=header()+`<main class="wrap hub">${main?menu():back+`<div class="title"><div class="flex"><h1>${title}</h1><div class="sub">${subtitle}</div></div>${action}</div>`+(tasks?choresPage():parent?familyPage():childInfo)}</main>`;
+ root.innerHTML=header()+`<main class="wrap hub">${main?menu():back+`<div class="title"><div class="flex"><h1>${title}</h1><div class="sub">${subtitle}</div></div>${action}</div>`+(tasks?choresPage():parent?familyPage():childInfo)}${childPrivacyLink()}</main>`;
 }
 function choreRow(item){
  const p=kidFor(item.kid),state=item.state;

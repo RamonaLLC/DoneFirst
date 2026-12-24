@@ -27,10 +27,15 @@ function makeProvider({apiKey,mode='test',permission,request=fetch}){
   }
   const getSession=id=>{need(uuid(id),'Invalid provider session.');return call('/session/get?sessionId='+encodeURIComponent(id));};
   function permissionOkay(session){
-    return session?.status==='ACTIVE'&&['DIGITAL_MINOR','DIGITAL_YOUTH'].includes(session.ageStatus)&&
+    return session?.status==='ACTIVE'&&uuid(session.kuid)&&session.hasApproverEmail!==false&&
+      ['DIGITAL_MINOR','DIGITAL_YOUTH'].includes(session.ageStatus)&&
       Array.isArray(session.permissions)&&session.permissions.some(p=>p.name===permission&&p.managedBy==='GUARDIAN'&&p.enabled===true);
   }
   async function start(age,jurisdiction){
+    // Do not transmit a child's age to the provider until its current
+    // configuration says collection in years is supported in this region.
+    const requirements=await call('/age-gate/get-requirements?jurisdiction='+encodeURIComponent(jurisdiction));
+    need(requirements.shouldDisplay===true&&Array.isArray(requirements.approvedAgeCollectionMethods)&&requirements.approvedAgeCollectionMethods.includes('age-slider'),'Age-in-years enrollment is not available in this region. Contact DoneFirst support. Do not select another region.');
     const subject=randomBytes(16).toString('hex');
     const first=await call('/age-gate/check',{jurisdiction,age,subject:{id:subject}});
     let challenge;
@@ -41,16 +46,20 @@ function makeProvider({apiKey,mode='test',permission,request=fetch}){
       const upgrade=await call('/session/upgrade',{sessionId:session.sessionId,requestedPermissions:[{name:permission}]});
       challenge=upgrade.challenge;
     }
+    need(first.status!=='PROHIBITED','DoneFirst is not available for this age or jurisdiction. Do not change the region to bypass requirements.');
     need(challenge&&uuid(challenge.challengeId)&&['CHALLENGE_PARENTAL_CONSENT','CHALLENGE_SESSION_UPGRADE'].includes(challenge.type),'A verified guardian consent challenge is required.');
     return {challengeId:challenge.challengeId,url:safeConsentUrl(challenge.url)};
   }
   async function check(id,email,expectedAge){
     need(uuid(id),'Invalid provider challenge.');
-    const result=await call('/challenge/get-status?challengeId='+encodeURIComponent(id));
-    if(result.status!=='PASS')return {status:result.status==='FAIL'?'declined':'pending'};
+    let result;
+    try{result=await call('/challenge/get-status?challengeId='+encodeURIComponent(id));}
+    catch(e){if(e.providerCode==='CHALLENGE_EXPIRED'||e.providerCode==='NOT_FOUND')return {status:'expired'};throw e;}
+    if(result.status==='FAIL')return {status:'declined'};
+    if(result.status!=='PASS'){const expires=Date.parse(result.expiresAt||'');return {status:Number.isFinite(expires)&&expires<=Date.now()?'expired':'pending'};}
     need(typeof result.approverEmail==='string'&&result.approverEmail.trim().toLowerCase()===email,'The verified guardian email must match your DoneFirst parent account.');
     const session=await getSession(result.sessionId);
-    need(permissionOkay(session),'The guardian did not grant the required DoneFirst consent.');
+    need(session.sessionId===result.sessionId&&permissionOkay(session),'The guardian did not grant or maintain the required DoneFirst consent.');
     // Do not retain the provider's birth date. If a full date is supplied,
     // confirm the parent-reported age; an inconsistent age needs a fresh review.
     if(/^\d{4}-\d{2}-\d{2}$/.test(session.dateOfBirth||'')){
@@ -61,7 +70,7 @@ function makeProvider({apiKey,mode='test',permission,request=fetch}){
     return {status:'approved',receipt:result.sessionId};
   }
   async function current(id){
-    try{return permissionOkay(await getSession(id));}catch(e){if(e.providerCode==='NOT_FOUND')return false;throw e;}
+    try{const session=await getSession(id);return session.sessionId===id&&permissionOkay(session);}catch(e){if(e.providerCode==='NOT_FOUND')return false;throw e;}
   }
   // Provider data deletion needs the hard-delete capability enabled for the
   // operator. Do not substitute a soft revocation as erasure.
@@ -85,16 +94,17 @@ async function begin(db,provider,body,now){
   const ticket=randomBytes(24).toString('hex');
   db.prepare('DELETE FROM provider_consent_flows WHERE expiry<=?').run(now);
   db.prepare('INSERT INTO provider_consent_flows VALUES(?,?,?,?,?,?,?)').run(digest(ticket),email,purpose,age,challenge.challengeId,now+60*60000,0);
-  return {ticket,url:challenge.url};
+  return {ticket,url:challenge.url,expiresAt:now+60*60000,mode:provider.mode};
 }
 async function finish(db,provider,ticket,now){
   need(provider&&typeof ticket==='string'&&/^[a-f0-9]{48}$/.test(ticket),'Begin the parent consent process first.');
-  const id=digest(ticket),row=db.prepare('SELECT * FROM provider_consent_flows WHERE ticket_hash=? AND expiry>?').get(id,now);
-  need(row,'Consent request expired. Start again.');
+  const id=digest(ticket),row=db.prepare('SELECT * FROM provider_consent_flows WHERE ticket_hash=?').get(id);
+  need(row,'Consent request expired or already completed. Start again.');
+  if(row.expiry<=now)return {status:'expired'};
   if(row.last_poll&&now-row.last_poll<5000)return {status:'pending'};
   db.prepare('UPDATE provider_consent_flows SET last_poll=? WHERE ticket_hash=?').run(now,id);
   const result=await provider.check(row.challenge_id,row.email,row.age);
-  if(result.status==='pending')return {status:'pending'};
+  if(result.status==='pending'||result.status==='expired')return {status:result.status};
   if(result.status==='declined'){db.prepare('DELETE FROM provider_consent_flows WHERE ticket_hash=?').run(id);return {status:'declined'};}
   need(result.status==='approved'&&uuid(result.receipt),'No verified guardian approval was received.');
   db.exec('BEGIN IMMEDIATE');
