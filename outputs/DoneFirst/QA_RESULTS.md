@@ -17,6 +17,8 @@ Verified December 24, 2026 in an isolated PC checkout. Original DoneFirst 0.9 fi
 - Android SDK 36 debug AAB rebuilt successfully, signature verified against the separate Android Debug certificate, lint 0 errors / 9 warnings. A private first-release upload identity has been created and verified independently; it is not included in the source, and no production AAB has been generated. Final package and real public HTTPS origin are required.
 - Physical-device testing was deferred by the owner. No device was attached, provisioned or tested. Do not assert enforcement or publish for real families before completing managed-device validation.
 
+Additional market regression: U.S.-only consent enrollment shows all 51 state/DC options and rejects country-only, non-U.S. and invalid state codes before any provider request. The parent chooses their actual state; this does not verify geographic residence. All 53 automated tests and the enrollment and legal browser tests passed after this change.
+
 ## Still required before a production submission
 1. Devin will configure the separate Google Cloud project, persistent encrypted storage, HTTPS domain, actual privacy and terms, backups and restricted credentials.
 2. Establish the real k-ID provider account and approved product configuration for guardian-managed consent for **all child ages 4–17**. The custom server-side CDK workflow has been verified with synthetic provider responses only. Confirm actual plan/fees, processor terms, provider direct notice and actual hard erasure capability; run sandbox then production configuration validation. No real parent verification request or billing action has been taken.

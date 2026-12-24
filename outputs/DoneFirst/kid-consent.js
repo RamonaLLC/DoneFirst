@@ -4,6 +4,7 @@
 const {randomBytes,createHash}=require('node:crypto');
 const {need}=require('./core');
 const consent=require('./consent');
+const {isLaunchJurisdiction}=require('./launch-market');
 const uuid=id=>typeof id==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
 const digest=id=>createHash('sha256').update(id).digest('hex');
 const emailValid=email=>/^[^@\s]{1,90}@[^@\s]{1,90}\.[^@\s]{1,25}$/.test(email);
@@ -32,6 +33,7 @@ function makeProvider({apiKey,mode='test',permission,request=fetch}){
       Array.isArray(session.permissions)&&session.permissions.some(p=>p.name===permission&&p.managedBy==='GUARDIAN'&&p.enabled===true);
   }
   async function start(age,jurisdiction){
+    need(isLaunchJurisdiction(jurisdiction),'DoneFirst is currently available only in the 50 U.S. states and District of Columbia. Select the child’s actual state.');
     // Do not transmit a child's age to the provider until its current
     // configuration says collection in years is supported in this region.
     const requirements=await call('/age-gate/get-requirements?jurisdiction='+encodeURIComponent(jurisdiction));
@@ -89,6 +91,7 @@ async function begin(db,provider,body,now){
   const email=String(body.email||'').trim().toLowerCase(),age=Number(body.age),jurisdiction=String(body.jurisdiction||'').trim().toUpperCase(),purpose=body.purpose;
   need(emailValid(email)&&Number.isInteger(age)&&age>=4&&age<=17&&/^[A-Z]{2}(-[A-Z0-9]{1,3})?$/.test(jurisdiction)&&['signup','add-child'].includes(purpose),'Enter the parent email, child age and jurisdiction.');
   need(body.guardian===true,'Only the child’s parent or legal guardian may request consent.');
+  need(isLaunchJurisdiction(jurisdiction),'DoneFirst is currently available only in the 50 U.S. states and District of Columbia. Select the child’s actual state.');
   // Responses before verified consent must not enumerate parent accounts.
   const challenge=await provider.start(age,jurisdiction);
   const ticket=randomBytes(24).toString('hex');

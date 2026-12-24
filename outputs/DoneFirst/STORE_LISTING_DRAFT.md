@@ -3,6 +3,7 @@
 **Short description (under 80 characters):** Chores and learning goals before screen time, managed by parents.
 **Category:** Parenting / Family controls (confirm available category in Play Console).
 **Developer/contact:** Revenant Services Inc · revenantservicesinc@gmail.com
+**Initial availability:** United States (50 states and District of Columbia). Select U.S. distribution in Play Console; verify provider coverage before launch.
 **Audience:** Parents and guardians; child experience ages 4–17 including children under 13. Accurately declare relevant child and adult age groups. No ads.
 **Full description:**
 Make learning and everyday responsibilities part of family screen time. DoneFirst gives parents a private place to set age-appropriate quizzes, assign chores, and create app access rules for their children.

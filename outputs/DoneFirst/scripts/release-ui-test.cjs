@@ -11,7 +11,7 @@ const makeServer=require('../server');
   const context=await browser.newContext({viewport:{width:400,height:800}});await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/parent-consent');
-  await page.locator('[name=email]').fill('parent@example.invalid');await page.locator('[name=age]').fill('8');await page.locator('[name=jurisdiction]').fill('US-NY');await page.locator('[name=guardian]').check();await page.locator('#start button').click();
+  await page.locator('[name=email]').fill('parent@example.invalid');await page.locator('[name=age]').fill('8');await page.locator('[name=jurisdiction]').selectOption('US-NY');await page.locator('[name=guardian]').check();await page.locator('#start button').click();
   await page.locator('#check').click();await page.waitForFunction(()=>document.querySelector('#out').textContent.includes('Your consent was verified.'));
   const code=(await page.locator('#out').innerText()).match(/[a-f0-9]{48}/)[0];a.ok(code);
   await page.goto(base+'/');await page.locator('[data-do=signup]').click();await page.locator('[name=email]').fill('parent@example.invalid');await page.locator('[name=password]').fill('synthetic-test-password');await page.locator('[name=consentCode]').fill(code);await page.locator('[name=guardian]').check();await page.locator('#login button[type=submit]').click();

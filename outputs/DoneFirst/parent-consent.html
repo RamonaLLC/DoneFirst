@@ -6,7 +6,7 @@ body{font:16px system-ui,sans-serif;color:#173a34;background:#f4f8f6;margin:0;pa
 <p>Use the email address you will use for your DoneFirst parent account. The provider's verified approver email must match. The child’s age in years and jurisdiction determine the applicable consent rules. The provider may ask you for additional verification details on its own secure page.</p>
 <form id="start"><label>Parent email<input name="email" type="email" maxlength="200" required autocomplete="email"></label>
 <label>Child age in years (parent enters)<input name="age" type="number" min="4" max="17" required></label>
-<label>Country or region code<input name="jurisdiction" placeholder="US-CA, US-NY, GB" maxlength="6" required autocomplete="off"><small>Enter the child’s actual country and state or province where applicable. Do not change the region to bypass requirements.</small></label>
+<label>Child’s U.S. state or District of Columbia<select name="jurisdiction" required><option value="" selected disabled>Select the child’s actual state</option><!--US_STATE_OPTIONS--></select><small>DoneFirst is initially available in the 50 U.S. states and District of Columbia. Do not select another state to bypass requirements.</small></label>
 <label>What are you doing?<select name="purpose"><option value="signup">Creating my first DoneFirst parent account</option><option value="add-child">Adding a child to my existing parent account</option></select></label>
 <label><input type="checkbox" name="guardian" required> I am this child’s parent or legal guardian and will review the provider’s direct notice before granting permission.</label>
 <button type="submit">Start verified consent</button></form>

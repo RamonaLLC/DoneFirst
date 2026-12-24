@@ -1,6 +1,6 @@
 # DoneFirst — 0.10 Google Play release candidate
 
-Family app access, learning activities and household chores for parent-operated child accounts (ages 4–17).
+Family app access, learning activities and household chores for parent-operated child accounts (ages 4–17). Initial enrollment: United States only (50 states and District of Columbia).
 
 **Release status:** Source and preparation materials for 0.10 are consolidated here. All 53 automated core/server/private-browser tests and three browser UI checks passed, and an isolated Android debug App Bundle compiled with zero lint errors. This is **not a published or production-signed Play build**. Live HTTPS hosting, k-ID product and verifiable parental-consent testing, operator-approved privacy/terms, authorized physical-device testing, final production bundle signing and Play Console review remain outstanding. A separate upload identity was prepared privately; production still requires the confirmed package and actual HTTPS origin.
 

@@ -2,12 +2,13 @@
 const {test}=require('node:test'),a=require('node:assert/strict');
 const {DatabaseSync}=require('node:sqlite'),{randomUUID}=require('node:crypto');
 const {createSandbox}=require('../scripts/kid-sandbox'),consent=require('../consent');
-const makeServer=require('../server'),{makeProvider}=require('../kid-consent');
+const makeServer=require('../server'),{makeProvider}=require('../kid-consent'),{jurisdictions}=require('../launch-market');
 test('isolated local sandbox uses CDK adapter only in Test mode; expired consent cannot enroll',async ctx=>{
   const id=randomUUID(),session=randomUUID(),kuid=randomUUID();
-  let status='PENDING',checks=0;
+  let status='PENDING',checks=0,providerRequests=0;
   const key='synthetic-cdk-test-fixture';
   const request=async(url,options)=>{
+    providerRequests++;
     a.equal(url.hostname,'game-api.test.k-id.com');
     a.equal(options.headers.Authorization,'Bearer '+key);
     if(url.pathname.endsWith('/age-gate/get-requirements'))return Response.json({shouldDisplay:true,approvedAgeCollectionMethods:['age-slider']});
@@ -25,7 +26,11 @@ test('isolated local sandbox uses CDK adapter only in Test mode; expired consent
   const base='http://127.0.0.1:'+server.address().port;
   const post=async(route,body,expected=200)=>{const response=await fetch(base+'/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});a.equal(response.status,expected);return response.json()};
   a.match(await (await fetch(base+'/privacy')).text(),/SANDBOX ONLY/);
-  a.match(await (await fetch(base+'/parent-consent')).text(),/Start a new verification/);
+  const portal=await (await fetch(base+'/parent-consent')).text();
+  a.match(portal,/Start a new verification/);a.equal(jurisdictions.length,51);
+  for(const state of jurisdictions)a.ok(portal.includes('<option value="'+state+'">'));
+  for(const state of ['US','CA-ON','GB','US-ZZ','PR']){const response=await post('consent-start',{email:'guardian-'+state+'@example.invalid',jurisdiction:state,age:8,purpose:'signup',guardian:true},400);a.match(response.error,/only in the 50 U.S. states/);}
+  a.equal(providerRequests,0);
   const started=await post('consent-start',{email:'guardian@example.invalid',jurisdiction:'US-NY',age:8,purpose:'signup',guardian:true});
   a.equal(started.mode,'test');a.ok(started.expiresAt>Date.now());
   a.deepEqual(await post('consent-status',{ticket:started.ticket}),{status:'expired'});a.equal(checks,1);
@@ -60,6 +65,7 @@ test('provider rejects unsupported age-collection region and fails closed after 
     throw Error('Unexpected test route');
   };
   const p=makeProvider({apiKey:'synthetic-cdk-test-fixture',permission:'family-controls',request});
+  await a.rejects(()=>p.start(8,'CA-ON'),/only in the 50 U.S. states/);
   await a.rejects(()=>p.start(8,'US-NY'),/not available in this region/);a.equal(ageChecks,0);
   ageAllowed=true;a.equal((await p.start(8,'US-NY')).challengeId,challengeId);
   a.deepEqual(await p.check(challengeId,email,8),{status:'approved',receipt:sessionId});

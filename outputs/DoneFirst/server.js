@@ -16,6 +16,7 @@ const privacy=require('./privacy');
 const {legalPage}=require('./legal-page');
 const {cleanJpeg}=require('./image-privacy');
 const kidConsent=require('./kid-consent');
+const {stateOptions}=require('./launch-market');
 const derive=promisify(scrypt);
 const {clock,roll,scope,need,clean,makeId}=Core;
 const rand=()=>randomBytes(32).toString('hex');
@@ -121,7 +122,7 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
       return res.end(legalPage('Privacy notice',releaseMode?policyNotice:'DoneFirst is a private test build. The public privacy notice has not been approved for this environment. Do not enter real child data.'));
     }
     if(req.method==='GET'&&url==='/parent-consent'){
-      if(releaseMode&&kidProvider){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(readFileSync(join(__dirname,'parent-consent.html'),'utf8'));}
+      if(releaseMode&&kidProvider){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(readFileSync(join(__dirname,'parent-consent.html'),'utf8').replace('<!--US_STATE_OPTIONS-->',stateOptions));}
       res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});
       return res.end('DoneFirst — parent consent and privacy\n\nRevenant Services Inc · revenantservicesinc@gmail.com\n\nOnly a parent/legal guardian may enroll a child aged 4–17. Before creating a child profile, the operator must provide the direct notice and verify the parent’s consent. Contact the privacy address to request the enrollment process; do not send child photos, passwords, identity documents or private child details by ordinary email. Use the secure process the operator provides.\n\nEach child requires a one-use verified consent code. Parents can review their child’s data, remove a child profile or delete the entire family in settings. Contact the operator to withdraw consent or ask privacy questions.\n\nPrivacy notice: /privacy\nAccount deletion: /delete-account');
     }
