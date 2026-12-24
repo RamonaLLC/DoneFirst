@@ -1,15 +1,20 @@
 'use strict';
 // One origin serves the web client, family API, and the mobile control API.
 const {createServer}=require('node:http');
+const {isIP}=require('node:net');
 const {DatabaseSync}=require('node:sqlite');
 const {readFileSync}=require('node:fs');
-const {join}=require('node:path');
+const {join,isAbsolute}=require('node:path');
 const {randomBytes,createHash,scrypt,timingSafeEqual}=require('node:crypto');
 const {promisify}=require('node:util');
 const Core=require('./core');
 const questions=require('./questions');
 const wake=require('./apns');
 const storage=require('./storage');
+const consent=require('./consent');
+const privacy=require('./privacy');
+const {cleanJpeg}=require('./image-privacy');
+const kidConsent=require('./kid-consent');
 const derive=promisify(scrypt);
 const {clock,roll,scope,need,clean,makeId}=Core;
 const rand=()=>randomBytes(32).toString('hex');
@@ -18,9 +23,19 @@ const day=86400000;
 async function passwordHash(password,salt) {
   return derive(password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
 }
-function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite'),origin=process.env.ORIGIN||'',time=Date.now,dataKey=process.env.DONEFIRST_DATA_KEY,notify=wake,refreshData=true,usbBeta=false,wifiBeta=false}={}) {
+function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite'),origin=process.env.ORIGIN||'',time=Date.now,dataKey=process.env.DONEFIRST_DATA_KEY,notify=wake,refreshData=true,usbBeta=false,wifiBeta=false,releaseMode=process.env.NODE_ENV==='production',policyNotice,termsNotice,kidProvider}={}) {
   if(origin)need(/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin),'Use HTTPS or a loopback address.');
-  if(process.env.NODE_ENV==='production')need(origin.startsWith('https://')&&dataKey&&process.env.DONEFIRST_INVITE&&dbFile!==':memory:','Set a private database, HTTPS origin, data key and invite before deployment.');
+  if(process.env.NODE_ENV==='production'){
+    releaseMode=true;
+    need(!usbBeta&&!wifiBeta&&origin.startsWith('https://')&&!/\.(?:invalid|example|test)$/.test(new URL(origin).hostname)&&dataKey&&isAbsolute(dbFile)&&process.env.DONEFIRST_PRIVACY_APPROVED==='true'&&isAbsolute(process.env.DONEFIRST_PRIVACY_FILE||''),'Set a private persistent database, real HTTPS origin, data key and approved privacy notice before deployment.');
+    policyNotice=readFileSync(process.env.DONEFIRST_PRIVACY_FILE,'utf8');
+    need(process.env.DONEFIRST_TERMS_APPROVED==='true'&&isAbsolute(process.env.DONEFIRST_TERMS_FILE||''),'Provide the operator-approved terms before release.');
+    termsNotice=readFileSync(process.env.DONEFIRST_TERMS_FILE,'utf8');
+    need(termsNotice.trim().length>=100&&!/\[CONFIRM|\[REVIEW|\[APPROVED/i.test(termsNotice),'Approve the terms before release.');
+    need(process.env.DONEFIRST_KID_HARD_DELETE_ENABLED==='true','Confirm provider hard deletion and approved product configuration before release.');
+    kidProvider=kidConsent.makeProvider({apiKey:process.env.DONEFIRST_KID_API_KEY,mode:'live',permission:process.env.DONEFIRST_KID_PERMISSION});
+  }
+  if(releaseMode) need(typeof policyNotice==='string'&&policyNotice.trim().length>=100&&!/\[CONFIRM|\[REVIEW|\[APPROVED/i.test(policyNotice),'An operator-approved privacy notice is required for release mode.');
   // Loopback servers share the same browser cookie jar even on different ports.
   const sessionName=wifiBeta?'df_wifi':usbBeta?'df_usb':'dk';
   const {encode,decode,verify}=storage(dataKey);
@@ -33,7 +48,24 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
   db.exec('CREATE TABLE IF NOT EXISTS push(device TEXT PRIMARY KEY REFERENCES sessions(device) ON DELETE CASCADE, address TEXT UNIQUE)');
   db.exec('CREATE TABLE IF NOT EXISTS catalogs(device TEXT PRIMARY KEY REFERENCES sessions(device) ON DELETE CASCADE, apps TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS recovery(fid TEXT PRIMARY KEY REFERENCES households(id) ON DELETE CASCADE, value TEXT NOT NULL)');
-  try{verify(db)}catch(err){db.close();clearInterval(updates);throw err;}
+  consent.init(db);kidConsent.init(db);
+  const runProviderDeletions=kidConsent.deletionWorker(db,kidProvider);
+  const consentCache=new Map();
+  async function currentConsent(fid,childId){
+    if(!consent.approved(db,fid,childId))return false;
+    if(!kidProvider)return process.env.NODE_ENV!=='production'; // disposable release-mode tests only
+    const row=query('SELECT method,receipt FROM child_consents WHERE fid=? AND child_id=?').get(fid,childId);
+    if(row?.method!=='verified-service')return false;
+    const now=time(),cached=consentCache.get(row.receipt);
+    if(cached&&cached.until>now)return cached.ok;
+    let ok=false;try{ok=await kidProvider.current(row.receipt)}catch{}
+    consentCache.set(row.receipt,{ok,until:now+60000});
+    return ok&&!!query('SELECT 1 FROM child_consents WHERE fid=? AND child_id=? AND receipt=? AND version=?').get(fid,childId,row.receipt,consent.NOTICE_VERSION);
+  }
+  async function verifyEnrollment(row){
+    if(kidProvider)need(row.method==='verified-service'&&await kidProvider.current(row.receipt),'Current managed parent consent is required.');
+  }
+  try{if(releaseMode)consent.checkFamilies(db,decode);verify(db)}catch(err){db.close();clearInterval(updates);throw err;}
   const notifyFamily=(id,kid)=>notify(query('SELECT address FROM push JOIN sessions USING(device) WHERE fid=? AND kid=? AND expires>?').all(id,kid,time()).map(p=>p.address));
   const notifyParents=(id,fam,prev)=>{
     const types=new Set();
@@ -62,8 +94,11 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
     for(const row of query('SELECT id,family FROM households').iterate()){
       const fam=decode(row.id,row.family);
       const prior=fam.alerts?.[0]?.id;
-      if(roll(fam,clock(fam.zone,time()))) {save(row.id,fam);notifyParents(row.id,fam,prior);}
+      const t=clock(fam.zone,time());
+      const retained=releaseMode&&privacy.retain(fam,t);
+      if(roll(fam,t)||retained) {save(row.id,fam);notifyParents(row.id,fam,prior);}
     }
+    if(releaseMode){for(const c of query('SELECT method,receipt FROM parent_consent_codes WHERE expires_at<=?').all(time()))kidConsent.queueErase(db,c,time());query('DELETE FROM parent_consent_codes WHERE expires_at<=?').run(time());query('DELETE FROM provider_consent_flows WHERE expiry<=?').run(time());for(const [id,c] of consentCache)if(c.until<time())consentCache.delete(id);void runProviderDeletions();}
   },60000);
   maintenance.unref();
   const server=createServer(async (req,res)=>{
@@ -74,6 +109,21 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
     function reply(body,status=200){res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(body));}
     const url=req.url;
     if(origin.startsWith('https:')&&(!wifiBeta||req.socket.encrypted))res.setHeader('Strict-Transport-Security','max-age=31536000');
+    if(req.method==='GET'&&url==='/healthz')return reply({status:'ok',service:'DoneFirst'});
+    if(releaseMode&&req.method==='GET'&&url==='/preview')return reply({error:'Sample preview is not available on the production service.'},404);
+    if(req.method==='GET'&&url==='/terms'){
+      res.writeHead(termsNotice?200:503,{'Content-Type':'text/plain; charset=utf-8'});
+      return res.end(termsNotice||'The production terms have not been approved for this test build.');
+    }
+    if(req.method==='GET'&&url==='/privacy'){
+      res.writeHead(releaseMode?200:503,{'Content-Type':'text/plain; charset=utf-8'});
+      return res.end(releaseMode?policyNotice:'DoneFirst is a private test build. The public privacy notice has not been approved for this environment. Do not enter real child data.');
+    }
+    if(req.method==='GET'&&url==='/parent-consent'){
+      if(releaseMode&&kidProvider){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(readFileSync(join(__dirname,'parent-consent.html'),'utf8'));}
+      res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});
+      return res.end('DoneFirst — parent consent and privacy\n\nRevenant Services Inc · revenantservicesinc@gmail.com\n\nOnly a parent/legal guardian may enroll a child aged 4–17. Before creating a child profile, the operator must provide the direct notice and verify the parent’s consent. Contact the privacy address to request the enrollment process; do not send child photos, passwords, identity documents or private child details by ordinary email. Use the secure process the operator provides.\n\nEach child requires a one-use verified consent code. Parents can review their child’s data, remove a child profile or delete the entire family in settings. Contact the operator to withdraw consent or ask privacy questions.\n\nPrivacy notice: /privacy\nAccount deletion: /delete-account');
+    }
     if(req.method==='GET'&&url==='/app.webmanifest'){
       res.writeHead(200,{'Content-Type':'application/manifest+json'});
       return res.end(JSON.stringify({name:'DoneFirst',short_name:'DoneFirst',start_url:'/',display:'standalone',
@@ -84,7 +134,7 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
     }
     if(req.method==='GET'&&['/','/index.html','/preview','/delete-account'].includes(url)) {
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
-      return res.end(process.env.DONEFIRST_INVITE?frontend.replace('<body>','<body data-invite="required">'):frontend);
+      return res.end(releaseMode?frontend.replace('<body>','<body data-release="true">'):process.env.DONEFIRST_INVITE?frontend.replace('<body>','<body data-invite="required">'):frontend);
     }
     if(req.method!=='POST'||!url.startsWith('/api/')) return reply({error:'Not found.'},404);
     try {
@@ -92,15 +142,30 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
       if(usbBeta||wifiBeta)need(req.headers.host===new URL(expected).host,'Unexpected host.');
       if(!origin)need(/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host),'Invalid local host.');
       need(!req.headers.origin||req.headers.origin===expected,'Unexpected request origin.');
+      if(releaseMode)need(req.headers.host===new URL(expected).host,'Unexpected release host.');
       need(req.headers['content-type']?.split(';')[0]==='application/json','JSON required.');
       let bytes=0,chunks=[];
       for await(const chunk of req){bytes+=chunk.length; need(bytes<=520000,'Photo is too large.');chunks.push(chunk);}
       const body=JSON.parse(Buffer.concat(chunks).toString());
       const now=time();
+      // Production is bound to localhost behind the controlled HTTPS proxy.
+      // Use the last sanitized forwarded client IP only from that proxy; never
+      // trust arbitrary forwarding headers in direct network connections.
+      const remote=req.socket.remoteAddress||'';
+      const forwarded=String(req.headers['x-forwarded-for']||'').split(',').at(-1).trim();
+      const clientIp=releaseMode&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(remote)&&isIP(forwarded)?forwarded:remote;
       const value=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(sessionName+'='));
       const cookie=value?.slice(sessionName.length+1).match(/^[a-f0-9]{64}$/)?.[0]||'';
       const agent=req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
       if(agent) need(['/api/policy','/api/notices'].includes(url),'Device credentials are limited to policy sync.');
+      if(releaseMode&&url==='/api/consent-start'){
+        limit('consent:'+clientIp,10,600000);limit('consent-email:'+String(body.email||'').trim().toLowerCase(),3,600000);
+        return reply(await kidConsent.begin(db,kidProvider,body,now));
+      }
+      if(releaseMode&&url==='/api/consent-status'){
+        limit('consent-status:'+clientIp,120,600000);
+        return reply(await kidConsent.finish(db,kidProvider,body.ticket,now));
+      }
       const auth=agent?query('SELECT * FROM sessions WHERE agent=? AND expires>?').get(digest(agent),now):
         query('SELECT * FROM sessions WHERE token=? AND expires>?').get(digest(cookie),now);
       const setCookie=(v,life)=>res.setHeader('Set-Cookie',`${sessionName}=${v}; SameSite=Strict; Path=/; HttpOnly; Max-Age=${life}${expected.startsWith('https:')?'; Secure':''}`);
@@ -123,9 +188,9 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
         return reply({ok:true});
       }
       if(['/api/signup','/api/login','/api/children','/api/verify'].includes(url)){
-        limit(req.socket.remoteAddress,60,600000);
+        limit(clientIp,60,600000);
         const email=String(body.email||'').trim().toLowerCase();
-        if(url==='/api/signup'&&process.env.DONEFIRST_INVITE)need(process.env.DONEFIRST_INVITE===body.invite,'A valid testing invitation is required.');
+        if(!releaseMode&&url==='/api/signup'&&process.env.DONEFIRST_INVITE)need(process.env.DONEFIRST_INVITE===body.invite,'A valid testing invitation is required.');
         need(/^[^@\s]{1,90}@[^@\s]{1,90}\.[^@\s]{1,25}$/.test(email),'Enter a valid parent email.');
         limit('user'+email,20,600000);
         need(typeof body.password==='string'&&body.password.length>=10&&body.password.length<=160,'Use 10 to 160 characters for the password.');
@@ -135,10 +200,20 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
           need(!row&&!auth,'Account unavailable. Try signing in.');
           const zone=String(body.zone),salt=rand();
           clock(zone,now);
-          const fam={zone,kids:[Core.kid(body.name)]};
+          if(releaseMode)need(body.guardian==='yes','Confirm you are the verified parent or guardian.');
+          const authorization=releaseMode?consent.lookup(db,body.consentCode,email,'signup',now):null;
+          if(authorization)await verifyEnrollment(authorization);
+          const child=Core.kid(releaseMode?'Child':body.name);
+          if(authorization)child.age=authorization.age;
+          const fam={zone,kids:[child]};
           const hash=await passwordHash(body.password,salt);
           row={id:makeId()};
-          query('INSERT INTO households VALUES(?,?,?,?,?,1)').run(row.id,email,salt,hash,encode(row.id,fam));
+          db.exec('BEGIN IMMEDIATE');
+          try{
+            query('INSERT INTO households VALUES(?,?,?,?,?,1)').run(row.id,email,salt,hash,encode(row.id,fam));
+            if(authorization)consent.consume(db,authorization,row.id,child.id,time());
+            db.exec('COMMIT');
+          }catch(err){db.exec('ROLLBACK');throw err;}
         } else {
           const hash=await passwordHash(body.password,row?.salt||rand());
           need(row&&timingSafeEqual(hash,row.hash),'Check the parent email and password.');
@@ -155,24 +230,52 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
               query('INSERT OR REPLACE INTO recovery VALUES(?,?)').run(row.id,digest(code));
               return reply({code});
             }
+            if(body.manage==='eraseChild'){
+              need(body.confirm==='DELETE'&&family.kids.some(k=>k.id===body.childId),'Choose a child and type DELETE to confirm.');
+              const childId=body.childId;
+              const recipients=query('SELECT address FROM push JOIN sessions USING(device) WHERE fid=? AND kid=?').all(row.id,childId).map(r=>r.address);
+              db.exec('BEGIN IMMEDIATE');
+              try{
+                roll(family,clock(family.zone,now));
+                privacy.removeChild(family,childId,makeId);
+                query('DELETE FROM sessions WHERE fid=? AND kid=?').run(row.id,childId);
+                kidConsent.queueErase(db,query('SELECT method,receipt FROM child_consents WHERE fid=? AND child_id=?').get(row.id,childId),now);
+                query('DELETE FROM child_consents WHERE fid=? AND child_id=?').run(row.id,childId);
+                save(row.id,family);db.exec('COMMIT');
+              }catch(err){db.exec('ROLLBACK');throw err;}
+              notify(recipients);void runProviderDeletions();return reply({childDeleted:true,providerDeletionQueued:!!kidProvider});
+            }
             need(body.manage==='erase'&&body.confirm==='DELETE','Type DELETE to confirm.');
             const recipients=query('SELECT address FROM push JOIN sessions USING(device) WHERE fid=? AND kid IS NOT NULL').all(row.id).map(r=>r.address);
             db.exec('BEGIN IMMEDIATE');
             try{
               query('DELETE FROM sessions WHERE fid=?').run(row.id);
+              for(const c of query('SELECT method,receipt FROM child_consents WHERE fid=?').all(row.id))kidConsent.queueErase(db,c,now);
+              for(const c of query('SELECT method,receipt FROM parent_consent_codes WHERE email=?').all(email))kidConsent.queueErase(db,c,now);
+              query('DELETE FROM provider_consent_flows WHERE email=?').run(email);
+              query('DELETE FROM parent_consent_codes WHERE email=?').run(email);
               query('DELETE FROM households WHERE id=?').run(row.id);
               db.exec('COMMIT');
             }catch(err){db.exec('ROLLBACK');throw err}
-            setCookie('',0);notify(recipients);return reply({deleted:true});
+            setCookie('',0);notify(recipients);void runProviderDeletions();return reply({deleted:true,providerDeletionQueued:!!kidProvider});
+          }
+          if(body.enableControls&&auth.kid){
+            if(releaseMode)need(await currentConsent(row.id,auth.kid),'Current verified parent consent is required.');
+            query('INSERT OR REPLACE INTO device_control_consents VALUES(?,?)').run(auth.device,now);
           }
           if(body.release&&auth.kid){
             query('DELETE FROM sessions WHERE token=?').run(auth.token);bump(row.id);setCookie('',0);
           }
           return reply({ok:true});
         }
-        if(url==='/api/children') return reply({kids:family.kids.map(({id,name})=>({id,name}))});
+        if(url==='/api/children'){
+          const kids=[];for(const k of family.kids)if(!releaseMode||await currentConsent(row.id,k.id))kids.push({id:k.id,name:k.name});
+          return reply({kids});
+        }
         const kid=body.kid||null;
-        need(!kid||family.kids.some(k=>k.id===kid),'Choose a child.');
+        need(!kid||family.kids.some(k=>k.id===kid&&(!releaseMode||k.age<=17))&&(!releaseMode||await currentConsent(row.id,kid)),'Choose a child with current verified parent consent.');
+        need(query('SELECT id FROM households WHERE id=?').get(row.id),'Account no longer available.');
+        if(kid&&releaseMode)need(consent.approved(db,row.id,kid),'Child consent no longer available.');
         const token=rand(),device=makeId(),name=clean(body.device||'Parent device',42);
         if(auth) query('DELETE FROM sessions WHERE token=?').run(auth.token);
         query('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)').run(digest(token),row.id,kid,device,name,now+day*180,now,null,'');
@@ -182,11 +285,18 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
       }
       if(!auth) return reply({error:'Please sign in again.'},401);
       const parent=!auth.kid,role=parent?'parent':'child',fid=auth.fid;
+      if(!parent&&releaseMode&&!await currentConsent(fid,auth.kid))return reply({error:'Child profile was removed or consent is no longer current.'},401);
+      // Provider checks are asynchronous. Revalidate the session and load the
+      // family afterwards so a concurrent unlink/deletion cannot resurrect data.
+      if(!query('SELECT token FROM sessions WHERE token=? AND expires>?').get(auth.token,time()))return reply({error:'Please sign in again.'},401);
       const row=query('SELECT * FROM households WHERE id=?').get(fid);
+      if(!row)return reply({error:'Please sign in again.'},401);
       const fam=decode(row.id,row.family);
+      if(!parent&&releaseMode&&!fam.kids.some(k=>k.id===auth.kid&&k.age<=17))return reply({error:'Child profile is no longer eligible.'},401);
       const t=clock(fam.zone,now);
       const lastAlert=fam.alerts?.[0]?.id;
-      if(roll(fam,t)) { save(fid,fam); row.revision++; notifyParents(fid,fam,lastAlert); }
+      const retained=releaseMode&&privacy.retain(fam,t);
+      if(roll(fam,t)||retained) { save(fid,fam); row.revision++; notifyParents(fid,fam,lastAlert); }
       const who={role,kid:auth.kid,device:auth.device};
       const prior=fam.alerts?.[0]?.id;
       if(url==='/api/notices'&&agent&&parent){
@@ -216,6 +326,7 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
         return reply({secret,device:auth.device});
       }
       if(url==='/api/policy'&&agent&&!parent){
+        if(releaseMode&&(!query('SELECT 1 FROM device_control_consents WHERE device=?').get(auth.device)||body.visible!==true))return reply({error:'Parent-approved, visibly disclosed device controls are required.'},403);
         const k=fam.kids.find(k=>k.id===auth.kid);
         if(Array.isArray(body.catalog)){
           const apps=JSON.stringify(body.catalog.slice(0,500).filter(a=>typeof a?.pkg==='string'&&/^[a-zA-Z][\w]*(?:\.[\w]+)+$/.test(a.pkg)&&a.pkg.length<=150&&typeof a.name==='string'&&a.name.trim()).map(a=>({pkg:a.pkg,name:a.name.trim().slice(0,36),...(typeof a.category==='string'&&a.category?{category:a.category.slice(0,32)}:{})})));
@@ -232,7 +343,9 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
         }
         if(body.date===t.date && (body.totals||body.hits||body.warnings)){
           const before=JSON.stringify([k.daily.byDevice,k.daily.hits,k.daily.warnings]);
-          Core.apply(fam,who,{op:'usage',kid:k.id,date:t.date,totals:body.totals,hits:body.hits,warnings:body.warnings},t);
+          const permitted=releaseMode?new Set(Core.view(k,t).entries.filter(e=>!e.rule.paused&&e.rule.minutes>0).flatMap(e=>e.ids)):null;
+          const totals=permitted?Object.fromEntries(Object.entries(body.totals||{}).filter(([id])=>permitted.has(id))):body.totals;
+          Core.apply(fam,who,{op:'usage',kid:k.id,date:t.date,totals,hits:body.hits,warnings:body.warnings},t);
           if(before!==JSON.stringify([k.daily.byDevice,k.daily.hits,k.daily.warnings])) {
             save(fid,fam);
             if(body.hits?.length)notifyFamily(fid,k.id);
@@ -243,7 +356,11 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
         }
         const rules=Core.view(k,t).entries.filter(e=>!e.rule.paused).map(e=>{
           const {id,targets,once,days,time,minutes}=e.rule;
-          return {id,targets,once,days,time,minutes,done:e.done,locked:e.locked,early:e.early,hit:!!k.daily.hits[id]||e.minutes>=minutes};
+          const local=e.ids.reduce((sum,app)=>sum+(k.daily.byDevice[who.device]?.[app]||0),0);
+          return {id,targets,once,days,time,minutes:e.limit,interval:minutes,round:e.round,slot:e.key,
+            otherMinutes:Math.max(0,e.minutes-local),warnAt:e.warnAt,photoHold:e.photoHold,
+            requiresPhoto:e.tasks.some(x=>x.photoRequired&&x.state!=='done'),
+            done:e.done,locked:e.locked,early:e.early,hit:e.reached};
         });
         return reply({date:t.date,zone:fam.zone,rules,apps:k.apps,skip:!!k.daily.skip,hold:k.hold!==false,
           numbers:body.calls&&rules.some(Core.comm)?k.numbers||[]:[]});
@@ -256,11 +373,20 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
       if(url==='/api/act'){
         limit(auth.token,120,60000);
         need(body.op!=='usage','Only a device monitor can report usage.');
+        if(releaseMode&&['submit','choreSubmit','portrait'].includes(body.op)&&body.photo!=='')body.photo=cleanJpeg(body.photo,body.op==='portrait'?256:900);
+        if(releaseMode&&body.op==='settings')need(parent&&Number.isInteger(body.age)&&body.age>=4&&body.age<=17,'Child profiles support ages 4–17 only. Remove adult profiles.');
+        const authorization=releaseMode&&body.op==='addKid'?(need(parent&&body.guardian==='yes','Only the verified parent or guardian can enroll a child.'),consent.lookup(db,body.consentCode,row.email,'add-child',now)):null;
+        if(authorization){await verifyEnrollment(authorization);need(query('SELECT token FROM sessions WHERE token=? AND expires>?').get(auth.token,time())&&query('SELECT revision FROM households WHERE id=?').get(fid)?.revision===row.revision,'Family changed. Refresh and try again.');body.name='Child';}
         const result=Core.apply(fam,who,body,t,questions);
+        if(authorization)fam.kids.find(k=>k.id===result.kid).age=authorization.age;
         need(JSON.stringify(fam).length<16000000,'Review existing photo submissions before uploading more.');
-        save(fid,fam);
+        if(authorization){
+          db.exec('BEGIN IMMEDIATE');
+          try{consent.consume(db,authorization,fid,result.kid,time());save(fid,fam);db.exec('COMMIT');}
+          catch(err){db.exec('ROLLBACK');throw err;}
+        }else save(fid,fam);
         notifyParents(fid,fam,prior);
-        if(['save','remove','toggle','grade','complete','returnCompletion','review','addApp','settings','skip','decision'].includes(body.op))notifyFamily(fid,body.kid);
+        if(['save','remove','toggle','grade','submit','complete','returnCompletion','review','addApp','settings','skip','decision'].includes(body.op))notifyFamily(fid,body.kid);
         return reply(result||{});
       }
       return reply({error:'Action unavailable.'},403);

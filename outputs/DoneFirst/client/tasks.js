@@ -1,6 +1,6 @@
 let session,photoData='';
-function task(rid,i){
-  const r=k.rules.find(r=>r.id===rid),x=v.tasks.find(x=>x.rid===rid&&x.i===i);
+function task(rid,i,round){
+  const r=k.rules.find(r=>r.id===rid),x=v.tasks.find(x=>x.rid===rid&&x.i===i&&x.round===round);
   if(!x)throw Error('Task no longer active.');
   if(x.state==='pending'&&isParent())return review(x.id);
   if(isParent()&&x.state==='done'&&x.completionId)return reviewCompletion(k,x.completionId);
@@ -9,13 +9,13 @@ function task(rid,i){
   sheet('task',esc(x.title),`<div class="gap">
   <div class="hint">${x.early?'Finish early to keep access to':'Unlocks'} ${esc(appNames(r))} when all required tasks are done.</div>
   ${quiz?`<div class="row">${tile('GraduationCap','violet')}<div><b>Level ${Core.levelOf(r.quiz)}/10 · ${r.quiz.count} questions</b><small>Get at least ${Math.ceil(r.quiz.count*r.quiz.pass/100)} correct to pass (${r.quiz.pass}%).</small></div></div>`:''}
-  ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:x.photoRequired?'A parent approved this chore.':'Marked done without a photo.'):x.state==='pending'?empty('Clock3','Sent for review','Your parent will check your photo.'):`
+  ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:x.photoRequired?'A parent approved this chore.':'Marked done without a photo.'):x.state==='pending'?empty('Clock3','Sent for review','The linked apps stay blocked until your parent approves the photo.'):`
   ${x.state==='retry'&&!isParent()&&!x.photoRequired?'<p class="hint warn">Your parent sent this chore back. Finish it before marking it done again.</p>':''}
   ${x.note?`<p class="hint warn">Note from parent · ${esc(x.note)}</p>`:''}
   ${isParent()?`<p>${quiz?'Waiting for a passing score.':x.photoRequired?'Waiting for a photo from '+esc(k.name)+'.':esc(k.name)+' can mark this chore done without a photo.'}</p>${btn('edit:'+rid,'Edit rule','Pencil','secondary')}${demo?btn('switch','Try child view','Smartphone'):''}`:
-    quiz?btn('start:'+rid,'Start test','ArrowRight'):!x.photoRequired?`<p>No photo needed. Mark this chore done when you finish.</p>${btn('complete:'+rid+':'+i,'Mark done','Check')}`:`<p>Finish the chore, then add a photo of your work. Keep people and personal details out of the picture.</p>
+    quiz?btn('start:'+rid+':'+x.round,'Start test','ArrowRight'):!x.photoRequired?`<p>No photo needed. Mark this chore done when you finish.</p>${btn('complete:'+rid+':'+i+':'+x.round,'Mark done','Check')}`:`<p>Finish the chore, then send a photo without people or personal details. The linked apps stay blocked until your parent approves it.</p>
     <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
-    <button class="btn" data-do="submit:${rid}:${i}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`}`}</div>`);
+    <button class="btn" data-do="submit:${rid}:${i}:${x.round}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`}`}</div>`);
 }
 function reviewCompletion(person,id){
   const found=isParent()&&Core.findCompletion(family,person,id);
@@ -67,6 +67,6 @@ function question(){
 }
 async function nextQuestion(){
  if(session.index<session.questions.length-1){session.index++;return question()}
- const {passed,score,total}=await act({op:'grade',attempt:session.id,rid:session.rid,answers:session.answers});
- sheet('score','Test result',empty(passed?'Trophy':'BookOpen',passed?'You passed!':'Give it another try',`${score} of ${total} correct. ${passed?'Your test is complete for today.':'You need '+Math.ceil(session.pass*total/100)+' correct to pass.'}`,passed?btn('close','See my day','Check'):btn('start:'+session.rid,'Try again','RotateCcw')));
+ const {passed,score,total}=await act({op:'grade',attempt:session.id,rid:session.rid,round:session.round,answers:session.answers});
+ sheet('score','Test result',empty(passed?'Trophy':'BookOpen',passed?'You passed!':'Give it another try',`${score} of ${total} correct. ${passed?'This test is complete.':'You need '+Math.ceil(session.pass*total/100)+' correct to pass.'}`,passed?btn('close','See my day','Check'):btn('start:'+session.rid+':'+session.round,'Try again','RotateCcw')));
 }

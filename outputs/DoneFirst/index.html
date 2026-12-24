@@ -297,13 +297,45 @@ const Core = (() => {
       }
     }
   }
+  // Each occurrence has its own proofs, quiz attempt and device warning.
+  const slot=(id,round)=>round===1?id:id+'.'+round;
+  const belongs=(key,id)=>key===id||key.startsWith(id+'.');
+  const finished=(r,w)=>!!w&&(!r.quiz||w.passed===true)&&r.chores.every((_,i)=>w.proofs[i]?.state==='done');
+  function clearRule(k,id){
+    for(const map of [k.daily.work,k.daily.hits,k.daily.warnings||{}]){
+      for(const key of Object.keys(map))if(belongs(key,id))delete map[key];
+    }
+  }
+  function carryPhotos(k,date){
+    const saved=[];
+    for(const [key,w] of Object.entries(k.daily?.work||{})){
+      const rule=k.rules.find(r=>belongs(key,r.id));
+      if(!rule)continue;
+      const chores=[],proofs={};
+      rule.chores.forEach((title,i)=>{
+        const proof=w.proofs[i];
+        if(rule.chorePhotos?.[i]!==false&&['pending','retry'].includes(proof?.state)){
+          proofs[chores.length]=proof;chores.push(title);
+        }
+      });
+      if(chores.length){
+        const id=rule.carry?rule.id:makeId();
+        saved.push({rule:{...rule,id,carry:true,once:date,minutes:0,repeatUsage:false,time:'00:00',
+          name:rule.carry?rule.name:'Photo review · '+rule.name.slice(0,44),chores,chorePhotos:chores.map(()=>true),quiz:null},proofs});
+      }
+    }
+    return saved;
+  }
   function roll(fam,t) {
     let changed=false;
     for(const k of fam.kids) if(k.daily?.date!==t.date) {
       const old=k.daily?.date;
       const before=old?view(k,{date:old,day:new Date(old+'T12:00:00Z').getUTCDay(),time:'23:59'}).apps.filter(a=>a.locked).map(a=>a.id):[];
+      const carry=carryPhotos(k,t.date);
       k.daily={date:t.date,byDevice:{},hits:{},warnings:{},work:{},skip:false};
-      k.rules=k.rules.filter(r=>!r.once||r.once>=t.date);
+      k.rules=k.rules.filter(r=>!r.carry&&(!r.once||r.once>=t.date));
+      // Reset today's usage independently of yesterday's photos still under review.
+      for(const {rule,proofs} of carry){k.rules.push(rule);k.daily.work[rule.id]={proofs}}
       if(before.length)reportUnlocked(fam,k,t,before);
       changed=true;
     }
@@ -337,14 +369,16 @@ const Core = (() => {
       const level=difficulty<=3?'Easy':difficulty<=7?'Medium':'Hard';
       const selected=subjects.filter(s=>r.quiz.subjects.includes(s));
       need(selected.length && Number.isInteger(difficulty)&&difficulty>=1&&difficulty<=10,'Pick a subject and difficulty.');
-      need([3,5,8,10].includes(count)&&[50,60,70,80,90,100].includes(pass),'Choose a test length and passing score.');
+      need(Number.isInteger(count)&&count>=3&&count<=25&&[50,60,70,80,90,100].includes(pass),'Choose a test length and passing score.');
       need(count>=selected.length,'Choose enough questions to cover all selected subjects.');
       quiz={subjects:selected,level,count,pass,difficulty};
     }
     need(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(r.time),'Choose a start time.');
     need(Number.isInteger(r.minutes)&&r.minutes>=0&&r.minutes<=1440,'Choose up to 24 hours of daily use.');
     need(!r.minutes||wide({targets})||targets.some(id=>k.apps.some(a=>a.id===id)),'Usage limits need a measurable app. Set a start time for calls and texts.');
-    return {id:makeId(),name:clean(r.name),targets,days,once,time:r.time,minutes:r.minutes,chores,chorePhotos,quiz,paused:false};
+    need(r.repeatUsage===undefined||typeof r.repeatUsage==='boolean','Choose how often the limit applies.');
+    need(!r.repeatUsage||r.minutes>0,'A repeating limit needs a positive duration.');
+    return {id:makeId(),name:clean(r.name),targets,days,once,time:r.time,minutes:r.minutes,repeatUsage:r.repeatUsage===true,chores,chorePhotos,quiz,paused:false};
   }
   function used(k,id) {
     return Object.values(k.daily.byDevice).reduce((sum,u)=>sum+(u[id]||0),0);
@@ -353,14 +387,34 @@ const Core = (() => {
     const ids=wide(r)?[...k.apps.map(a=>a.id),...(r.targets.includes('all')?['calls','texts']:[])]:r.targets;
     const minutes=ids.reduce((s,id)=>s+used(k,id),0);
     const scheduled=!r.paused&&(r.once?r.once===t.date:r.days.includes(t.day));
-    const reached=minutes>=r.minutes||!!k.daily.hits[r.id];
-    const active=scheduled&&t.time>=r.time&&reached;
-    const early=scheduled&&t.time>=r.time&&!reached&&r.minutes>0&&(minutes>=r.minutes-30||!!k.daily.warnings?.[r.id]);
-    const work=k.daily.work[r.id]||{proofs:{}};
-    const tasks=r.chores.map((title,i)=>({rid:r.id,i,title,type:'chore',photoRequired:r.chorePhotos?.[i]!==false,state:'todo',...work.proofs[i]}));
-    if(r.quiz) tasks.push({rid:r.id,i:-1,title:r.quiz.subjects.join(' + ')+' test',type:'quiz',state:work.passed?'done':'todo',score:work.score});
-    const done=tasks.every(x=>x.state==='done');
-    return {ids,minutes,scheduled,active,early,available:active||early,done,tasks,locked:active&&!done&&!k.daily.skip,rule:r};
+    let round=1;
+    // Advance only after every condition passes. A jump in usage cannot skip unfinished work.
+    if(r.repeatUsage)while(finished(r,k.daily.work[slot(r.id,round)]))round++;
+    const key=slot(r.id,round),limit=r.minutes*round;
+    const warnAt=Math.max(0,limit-30,limit-r.minutes);
+    const work=k.daily.work[key]||{proofs:{}};
+    const tasks=r.chores.map((title,i)=>({rid:r.id,round,i,title,type:'chore',photoRequired:r.chorePhotos?.[i]!==false,state:'todo',...work.proofs[i]}));
+    if(r.quiz)tasks.push({rid:r.id,round,i:-1,title:r.quiz.subjects.join(' + ')+' test',type:'quiz',state:work.passed?'done':'todo',score:work.score});
+    const required=tasks.filter(x=>x.photoRequired);
+    const photoHold=required.some(x=>x.state!=='todo')&&required.some(x=>x.state!=='done');
+    const reached=minutes>=limit||!!k.daily.hits[key];
+    const active=scheduled&&t.time>=r.time&&(reached||photoHold);
+    const early=scheduled&&t.time>=r.time&&!active&&limit>0&&(minutes>=warnAt||!!k.daily.warnings?.[key]);
+    const done=finished(r,work);
+    return {ids,minutes,round,key,limit,warnAt,reached,photoHold,scheduled,active,early,available:active||early,done,tasks,locked:active&&!done&&!k.daily.skip,rule:r};
+  }
+  // A parent can reopen an earlier completion while a later photo is still waiting.
+  function pendingPhotos(k){
+    const photos=[];
+    for(const [key,work] of Object.entries(k.daily.work)){
+      const rule=k.rules.find(r=>belongs(key,r.id));
+      if(!rule)continue;
+      const round=key===rule.id?1:Number(key.slice(rule.id.length+1));
+      for(const [index,proof] of Object.entries(work.proofs)){
+        if(proof.state==='pending')photos.push({...proof,i:Number(index),rid:rule.id,round,title:rule.chores[index],person:k});
+      }
+    }
+    return photos;
   }
   function view(k,t) {
     const entries=k.rules.map(r=>evaluate(k,r,t));
@@ -392,11 +446,11 @@ const Core = (() => {
     if(!k||typeof id!=='string'||!id)return;
     const item=fam.chores?.items.find(x=>x.kid===k.id&&x.state==='done'&&x.photoRequired===false&&x.completionId===id);
     if(item)return {item};
-    for(const rule of k.rules){
-      const work=k.daily.work[rule.id];
-      if(!work)continue;
+    for(const [key,work] of Object.entries(k.daily.work)){
+      const rule=k.rules.find(r=>belongs(key,r.id));
+      if(!rule)continue;
       const i=rule.chores.findIndex((_,i)=>rule.chorePhotos?.[i]===false&&work.proofs[i]?.state==='done'&&work.proofs[i].completionId===id);
-      if(i!==-1)return {rule,i,proof:work.proofs[i]};
+      if(i!==-1)return {rule,i,key,proof:work.proofs[i]};
     }
   }
   function returnCompletion(fam,k,a,t){
@@ -412,9 +466,9 @@ const Core = (() => {
       delete item.completed;delete item.completionId;
     }else{
       need(k.daily.date===t.date,'A new day has started. Check today’s tasks.');
-      k.daily.work[rule.id].proofs[i]={state:'retry',note};
+      k.daily.work[found.key].proofs[i]={state:'retry',note};
       // A returned early completion becomes due now. Explicit passes and pauses still win.
-      if(rule.minutes)k.daily.hits[rule.id]=true;
+      if(rule.minutes)k.daily.hits[found.key]=true;
     }
     const alert=fam.alerts?.find(n=>n.type==='completion'&&n.completionId===a.completionId&&n.kid===k.id);
     if(alert){alert.read=true;alert.returned=true;}
@@ -483,18 +537,21 @@ const Core = (() => {
         const next=rule(k,a.rule,t);
         if(r) {
           k.rules.splice(k.rules.indexOf(r),1,next);
-          delete k.daily.work[r.id]; delete k.daily.hits[r.id];
+          clearRule(k,r.id);
         } else k.rules.unshift(next);
         return {rid:next.id};
       }
       case 'toggle': need(r); r.paused=!r.paused; return;
-      case 'remove': need(r); k.rules.splice(k.rules.indexOf(r),1);delete k.daily.work[r.id];delete k.daily.hits[r.id];return;
+      case 'remove': need(r); k.rules.splice(k.rules.indexOf(r),1);clearRule(k,r.id);return;
       case 'review': {
-        const proof=k.daily.work[a.rid]?.proofs[a.i];
-        need(proof?.state==='pending'&&proof.id===a.proof,'That submission has already changed.');
+        need(r&&Number.isInteger(a.i)&&Number.isInteger(a.round??1)&&(a.round??1)>=1&&typeof a.approve==='boolean'&&typeof a.proof==='string','Choose a photo and a decision.');
+        const key=slot(r.id,a.round??1),work=k.daily.work[key];
+        const proof=work?.proofs[a.i];
+        need(proof?.state==='pending'&&proof.id===a.proof&&!!proof.photo,'That submission has already changed.');
         proof.state=a.approve?'done':'retry';
         proof.note=a.approve?'':String(a.note||'').trim().slice(0,120);
         delete proof.photo;
+        if(r.carry&&finished(r,work)){k.rules.splice(k.rules.indexOf(r),1);clearRule(k,r.id)}
         return;
       }
     }
@@ -505,12 +562,15 @@ const Core = (() => {
         const val=a.totals?.[app.id];
         if(Number.isFinite(val)&&val>=0&&val<=1440) totals[app.id]=Math.max(val,totals[app.id]||0);
       }
-      for(const id of a.hits||[]) if(k.rules.some(x=>x.id===id&&x.minutes)) k.daily.hits[id]=true;
-      for(const id of a.warnings||[]) if(k.rules.some(x=>x.id===id&&x.minutes)) (k.daily.warnings??={})[id]=true;
+      const keys=new Set(k.rules.filter(x=>x.minutes).map(x=>evaluate(k,x,t).key));
+      for(const id of a.hits||[])if(keys.has(id))k.daily.hits[id]=true;
+      for(const id of a.warnings||[])if(keys.has(id))(k.daily.warnings??={})[id]=true;
       return;
     }
-    need(r&&evaluate(k,r,t).available,'This task is no longer active.');
-    const w=k.daily.work[r.id]??={proofs:{}};
+    const entry=r&&evaluate(k,r,t);
+    need(entry?.available,'This task is no longer active.');
+    need(!r.repeatUsage||a.round===entry.round,'This usage interval has changed. Reopen the current task.');
+    const w=k.daily.work[entry.key]??={proofs:{}};
     if(a.op==='submit'||a.op==='complete') {
       need(Number.isInteger(a.i)&&!!r.chores[a.i]&&!['done','pending'].includes(w.proofs[a.i]?.state),'This chore was already submitted.');
       if(a.op==='complete'){
@@ -519,7 +579,7 @@ const Core = (() => {
       }
       need(r.chorePhotos?.[a.i]!==false,'This chore does not need a photo. Reopen it to mark it done.');
       need(typeof a.photo==='string' && a.photo.length<495000 && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(a.photo),'Choose a smaller photo.');
-      w.proofs[a.i]={state:'pending',photo:a.photo,at:t.time,id:makeId()};return;
+      w.proofs[a.i]={state:'pending',photo:a.photo,at:t.time,sentOn:t.date,id:makeId()};return;
     }
     need(r.quiz&&!w.passed,'This test is already complete.');
     if(a.op==='start') {
@@ -548,13 +608,13 @@ const Core = (() => {
       if(a.op==='grade')push(fam,k,t,'test',k.name+(result.passed?' passed ':' finished ')+rule.quiz.subjects.join(' + ')+' · '+result.score+'/'+result.total+'.');
       if(before.length)reportUnlocked(fam,k,t,before);
       if(a.op==='complete'){
-        const {completionId}=k.daily.work[rule.id].proofs[a.i];
+        const {completionId}=k.daily.work[slot(rule.id,rule.repeatUsage?a.round:1)].proofs[a.i];
         push(fam,k,t,'completion',k.name+' marked “'+rule.chores[a.i]+'” done without a photo.',{completionId});
       }
     }
     return result;
   }
-  return {clock,roll,rule,view,evaluate,used,scope,apply,kid,subjects,allDays,weekdays,makeId,need,clean,levelOf,gradeOf,comm,wide,channels,defaults,discover,push,findCompletion};
+  return {clock,roll,rule,view,evaluate,used,scope,apply,kid,subjects,allDays,weekdays,makeId,need,clean,levelOf,gradeOf,comm,wide,channels,defaults,discover,push,findCompletion,pendingPhotos};
 })();
 if(typeof module!=='undefined') module.exports=Core;
 
@@ -674,7 +734,7 @@ resilient|able to recover|bouncing back after a setback`.split('\n').map(s=>s.sp
      put('material',`What state of matter is a sample of ${item} at room temperature?`,solid.includes(item)?'solid':'liquid',states,'Does it keep its own shape when moved to another cup?');
      put('properties',`Which property describes ${item} at room temperature?`,solid.includes(item)?'Keeps its shape':'Flows to fill the bottom of a cup',['Keeps its shape','Flows to fill the bottom of a cup','Expands to fill a room','Gives off its own light'],'Think of pouring or picking up the material.');
    }
-   for(let i=1;i<=75;i++){
+   for(let i=1;i<=96;i++){
      const a=i%12+1,b=a+1+Math.floor(i/12),c=choose(names,i),d=choose(names,i+1);
      if(i%2===0)put('growth',`${c} measures a plant at ${a} cm on Monday and ${b} cm on Friday. How many centimeters did it grow?`,b-a,numbers(b-a),'Compare the final height with the starting height.',1);
      put('measure',`${c} is tracking a plant that is ${a} cm tall. Which tool measures its height?`,'Ruler',['Thermometer','Balance','Stopwatch'],'Think about what the unit cm describes.');
@@ -727,7 +787,9 @@ function test(config,k={},t={},pool){
      const [prompt,correct,...wrong]=line.split('|');
      rows.push({kind:'knowledge',prompt,correct,wrong,tip:{Reading:'Read each choice in context and rule out words that do not fit.',Science:'Think about the process or body part and what it does.',Geography:'Picture a map and narrow the choices by location.'}[subject],minimum:band});
    }
-   const recent=history[subject]??=[],blocked=new Set(recent);
+   // Reserve room for a fresh full-length test even if a content update shrinks a bank.
+   const recent=history[subject]??[],capacity=new Set(rows.map(r=>r.prompt)).size;
+   const blocked=new Set(recent.slice(Math.max(0,recent.length+config.count-capacity)));
    const kinds=new Map();
    for(const row of mix(rows)){
      if(blocked.has(row.prompt))continue;
@@ -749,7 +811,7 @@ function test(config,k={},t={},pool){
    const subject=selected[i%selected.length],row=queues[subject].shift();
    const options=mix([row.correct,...row.wrong]);
    result.push({subject,prompt:row.prompt,options,answer:options.indexOf(row.correct),...((k.age||10)<13?{tip:row.tip}:{})});
-   history[subject]=[...(history[subject]||[]),row.prompt].slice(-140);
+   history[subject]=[...(history[subject]||[]),row.prompt].slice(-350);
  }
  return mix(result);
 }
@@ -895,10 +957,6 @@ function appIcon(a) {
  const style=a.style||'game';
  const [bg,glyph]=({calls:['#029877','Phone'],texts:['#367fda','MessageSquareText'],browser:['#2587b7','Globe'],game:['#7852dc','Gamepad2'],play:['#ee394a','Play'],music:['#222635','Music2'],book:['#438bd2','BookOpen'],art:['#dd6688','Palette'],chat:['#438bd2','MessagesSquare'],blocks:['#242937','Shapes'],pixel:['#83bc5d','SquareCheck'],sound:['#1e2224','Headphones']})[style];
  let inner=icon(glyph,25);
- if(style==='play')inner='<svg width="31" height="26" viewBox="0 0 34 26"><rect width="34" height="24" y="1" rx="7" fill="white"/><path d="M14 7L24 13L14 19Z" fill="#ee394a"/></svg>';
- if(style==='blocks')inner='<svg width="27" height="27" viewBox="0 0 28 28"><path fill="white" fill-rule="evenodd" transform="rotate(14,14,14)" d="M3 3H25V25H3ZM10.5 10.5V17.5H17.5V10.5Z"/></svg>';
- if(style==='pixel')inner='<svg width="44" height="44" viewBox="0 0 10 10"><path fill="#995f3b" d="M0 4H10V10H0Z"/><path fill="#588e3c" d="M1 2h1v3H1zM4 1h2v3H4zM8 3h1v2H8zM3 4h1v2H3zM6 3h1v2H6z"/><path fill="#73452f" d="M1 6h1v1H1zM4 5h1v1H4zM5 8h2v1H5zM8 7h1v1H8zM3 9h1v1H3z"/><path fill="#b87b4e" d="M3 7h1v1H3zM6 5h2v1H6zM1 8h1v1H1z"/></svg>';
- if(style==='sound')inner='<svg width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#36df7a"/><path stroke="#1e2224" d="M6 11Q16 8 26 13M7 16Q16 13 24 18M9 21Q16 19 22 22" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>';
  return `<span class="appIcon" style="background:${bg}">${inner}</span>`;
 }
 
@@ -907,6 +965,8 @@ function appIcon(a) {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const root=$('#app'),modal=$('#sheet'),demo=location.protocol==='file:'||location.pathname==='/preview';
 const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',key='daykey.preview.3';
+const releaseMode=!demo&&document.body.dataset.release==='true';
+const privacyLinks=()=>releaseMode?'<div class="row wrapline"><a class="link" href="/privacy">Privacy notice</a><a class="link" href="/terms">Terms of service</a>'+(who?.role==='child'?'':'<a class="link" href="/parent-consent">Parent consent</a><a class="link" href="/delete-account">Delete account and data</a>')+'</div>':'';
 let family,who,t,k,v,devices=[],email='',revision=0,kidId='',page='menu',panel='',pending=[],demoStore,offset=0,filter='all',noticeTimer,offline=false,bridgeReady=false,working=false;
 const formatTime=s=>{const [h,m]=s.split(':');return (+h%12||12)+':'+m+(+h>=12?' PM':' AM')};
 const duration=m=>m<60?m+' min':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'');
@@ -938,7 +998,7 @@ modal.addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
 function freshDemo(){
   const m=Core.kid('Mia'),n=Core.kid('Noah',1),f={zone,kids:[m,n]},now=Core.clock(zone);
   Core.roll(f,now);
-  const apps=[['Roblox','blocks'],['YouTube','play'],['Minecraft','pixel'],['Spotify','sound'],['Puzzle Pop','game'],['Chrome','browser']];
+  const apps=[['Puzzle Game','game'],['Video Player','art'],['Builder Game','game'],['Music Player','music'],['Brain Teasers','book'],['Web Browser','browser']];
   const test=(subject,level='Easy')=>({subjects:[subject],count:5,pass:80,level});
   for(const person of f.kids){
     person.apps=apps.map(([name,style],i)=>({id:'app'+i,name,style}));
@@ -969,7 +1029,7 @@ function syncDemo(){
   t=Core.clock(family.zone,Date.now()+offset);who={role:demoStore.role,kid:kidId,device:'demo'};
   Core.roll(family,t);
   for(const p of family.kids)if(!p.version2){
-    if(!p.apps.some(a=>a.name==='Chrome'))p.apps.push({id:'browser',name:'Chrome',style:'browser'});
+    if(!p.apps.some(a=>a.style==='browser'))p.apps.push({id:'browser',name:'Web Browser',style:'browser'});
     if(p===family.kids[0]&&!p.apps.some(a=>a.pkg===examples[0].pkg))simulateInstall(p,family,t);
     p.version2=true;
   }
@@ -1010,7 +1070,7 @@ async function refresh(force=false){
     try{nativeCall('connect',await api('agent'))}catch{bridgeReady=false}
   }
 }
-async function act(data,person=k.id){
+async function act(data,person=k?.id||''){
   data={date:t.date,kid:person,...data};
   if(demo){
     const current=Core.clock(family.zone,Date.now()+offset);
@@ -1022,16 +1082,18 @@ async function act(data,person=k.id){
   const result=await api('act',data);await refresh(true);return result;
 }
 function login(kind='signin'){
+  const deletion=location.pathname==='/delete-account';
+  if(deletion)kind='signin';
   const signup=kind==='signup',child=kind==='child';
   root.innerHTML=`<div class="auth"><div class="authcard"><div class="hero">${brand}${landscape}</div><div class="pad gap">
   <h1>${signup?'Start a family':child?'Set up a child device':'Welcome back'}</h1>
-  <p class="sub">${signup?'Create one parent account for your family. You can add more children in Family Management.':child?'Sign in as the parent, then choose which child uses this device.':'Use your parent account on every device.'}</p>
-  ${signup?'':`<div class="tabbar"><button data-do="signin" class="${child?'':'on'}">Parent dashboard</button><button data-do="child" class="${child?'on':''}">Child device</button></div>`}
-  ${form('login',credentials(signup)+(signup&&document.body.dataset.invite?input('Testing invitation','invite','Invite code',160,'','type="password" required autocomplete="off"'):'')+(signup?input('First child’s nickname','name','First name',26,'','required')+`<p class="sub">Daily reset at midnight in ${esc(zone.replaceAll('_',' '))}.</p>`:'')+input('Device name','device','Name this device',42,deviceName(),'required')+`<input type="hidden" name="mode" value="${kind}">`+submit(signup?'Create parent account':child?'Choose child':'Sign in','ArrowRight'))}
-  ${signup?link('signin','Already have an account? Sign in'):link('signup','Create a parent account')}
+  <p class="sub">${deletion?'Sign in as the parent to request permanent account and associated data deletion.':signup?'Create one parent account for your family. You can add more children in Family Management.':child?'Sign in as the parent, then choose which child uses this device.':'Use your parent account on every device.'}</p>
+  ${signup||deletion?'':`<div class="tabbar"><button data-do="signin" class="${child?'':'on'}">Parent dashboard</button><button data-do="child" class="${child?'on':''}">Child device</button></div>`}
+  ${form('login',credentials(signup)+(signup&&document.body.dataset.invite?input('Testing invitation','invite','Invite code',160,'','type="password" required autocomplete="off"'):'')+ (signup?(releaseMode?'<p class="hint">Only a legal parent or guardian may create an account. Obtain a verified consent code first. Do not enter any child information until verified.</p>'+input('Verified parent consent code','consentCode','One-use code',48,'','required type="password" autocomplete="off"')+choice('guardian','yes','I am the parent or legal guardian of this child.',false):input('First child’s nickname','name','Nickname',26,'','required'))+`<p class="sub">Daily reset at midnight in ${esc(zone.replaceAll('_',' '))}.</p>`:'')+input('Device name','device','Name this device',42,deviceName(),'required')+`<input type="hidden" name="mode" value="${kind}">`+submit(signup?'Create parent account':child?'Choose child':'Sign in','ArrowRight'))}
+  ${deletion?'':signup?link('signin','Already have an account? Sign in'):link('signup','Create a parent account')}
   ${!child&&!signup?link('recover','Use a recovery code'):''}
   ${location.pathname==='/delete-account'?'<p class="hint">Sign in as a parent to request permanent family account deletion. You will confirm before anything is removed.</p>':''}
-  ${!native()?link('preview','Explore the sample family','Eye'):''}</div></div></div>`;
+  ${!native()&&!releaseMode?link('preview','Explore the sample family','Eye'):''}${privacyLinks()}</div></div></div>`;
 }
 function credentials(signup=false){return input('Parent email','email','you@example.com',200,'','required type="email" autocomplete="username"')+input('Parent password','password','At least 10 characters',160,'',`type="password" minlength="10" required autocomplete="${signup?'new':'current'}-password"`)}
 
@@ -1049,10 +1111,19 @@ function render(){
     const row=family.chores?.items.find(x=>x.id===id);
     if(!row||row.state!==state||(row.proof||'')!==proof||mode!==String(row.photoRequired!==false)){photoData='';closeSheet();if(!working)notify('This chore has changed. Check the updated list.')}
   }
+  if(isParent()&&!family.kids.length){
+    k=null;v=null;pending=[];root.innerHTML=`<main class="wrap pad gap">${brand}<div class="panel pad gap"><h1>No child profiles</h1><p>Only a parent or legal guardian can add a child. ${releaseMode?'Obtain a separate verified consent code for each child.':''}</p>${btn('addKid','Add a child','Plus')}${btn('account:code','Get recovery code','ShieldCheck','secondary')}${btn('logout','Sign out','LogOut','secondary')}${link('account:erase','Delete family account','Trash2')}${privacyLinks()}</div></main>`;return;
+  }
   queueMicrotask(popNotes);
   k=family.kids.find(x=>x.id===kidId)||family.kids[0];kidId=k.id;v=Core.view(k,t);
   const parent=isParent();
-  pending=family.kids.flatMap(person=>Core.view(person,t).tasks.filter(x=>x.state==='pending').map(task=>({...task,person})));
+  pending=parent?family.kids.flatMap(Core.pendingPhotos):[];
+  if(panel==='review'&&!pending.some(x=>x.id===modal.dataset.proof)){
+    closeSheet();if(!working)notify('This photo has already been reviewed.');
+  }
+  if(panel==='due'&&!v.entries.some(e=>e.key===modal.dataset.slot&&e.available&&!e.done)){
+    closeSheet();
+  }
   if(['menu','chores','family'].includes(page)){
     hub();announce();
     if(window.daykeyPendingLimit&&!parent&&v.entries.some(e=>e.available&&e.rule.id===window.daykeyPendingLimit)){const rid=window.daykeyPendingLimit;delete window.daykeyPendingLimit;openDue(rid);}
@@ -1105,7 +1176,7 @@ function appList(){
   <div class="list">${apps.map(a=>{
     const active=a.rules.filter(e=>e.locked);
     const upcoming=a.rules.find(e=>e.scheduled&&!e.active);
-    const text=k.daily.skip?'Day pass active':a.review==='denied'?'Blocked by parent · Approval required':a.held?'Waiting for parent approval':active.length?active.map(e=>e.rule.name).join(' · '):upcoming?upcoming.rule.minutes?duration(upcoming.minutes)+' / '+duration(upcoming.rule.minutes)+' used':'Starts at '+formatTime(upcoming.rule.time):a.rules.some(e=>e.active)?'All tasks complete':a.rules.length?'No active rules':'No restrictions';
+    const text=k.daily.skip?'Day pass active':a.review==='denied'?'Blocked by parent · Approval required':a.held?'Waiting for parent approval':active.length?active.map(e=>e.rule.name).join(' · '):upcoming?upcoming.rule.minutes?duration(upcoming.minutes)+' / '+duration(upcoming.limit)+' used':'Starts at '+formatTime(upcoming.rule.time):a.rules.some(e=>e.active)?'All tasks complete':a.rules.length?'No active rules':'No restrictions';
     return `<button class="line" data-do="app:${a.id}">${appIcon(a)}<div class="text"><b>${esc(a.name)}</b><small>${esc(text)}</small></div><div class="tail">${badge(a)}${icon('ChevronRight',17,'arrow')}</div></button>`;
   }).join('')||empty('Grid2x2',filter==='all'?'No apps yet':'No matching apps',filter==='all'?'Add apps to start assigning tasks.':'Try another filter.',filter!=='all'?link('filter:all','Show all apps'):isParent()?btn('addApp','Add an app','Plus'):'')}</div></section>`;
 }
@@ -1114,16 +1185,19 @@ function taskRow(task){
   const r=k.rules.find(r=>r.id===rid),isTest=type==='quiz',ico=isTest?(r.quiz.subjects.length>1?'BookOpen':({Math:'Calculator',Science:'FlaskConical',Reading:'BookOpen',Geography:'Globe'})[r.quiz.subjects]):/bed/i.test(title)?'BedDouble':/feed|walk/i.test(title)?'PawPrint':/toy/i.test(title)?'Shapes':'ClipboardCheck';
   const sym={done:'CircleCheck',pending:'Clock3',todo:'Circle',retry:'RotateCcw'}[state];
   const desc=state==='pending'?'Waiting for approval':state==='done'?task.photoRequired===false?'Done without a photo':'Completed':state==='retry'?'Sent back':task.early?'Available early':isTest?'Level '+Core.levelOf(r.quiz)+' · '+r.quiz.count+' questions':appNames(r);
-  return `<button class="line taskLine ${state==='done'?'complete':'incomplete'}" data-do="task:${rid}:${i}">${tile(ico,isTest?'violet':i%2?'mint':'yellow')}<div class="text"><b>${esc(title)}</b><small>${esc(desc)}${!isTest&&['todo','retry'].includes(state)?task.photoRequired?' · Photo required':' · No photo needed':''}</small></div>${!isParent()&&['retry','todo'].includes(state)?pill('Start','ArrowRight','orange'):icon(sym,21,'status '+state)}</button>`;
+  return `<button class="line taskLine ${state==='done'?'complete':'incomplete'}" data-do="task:${rid}:${i}:${task.round}">${tile(ico,isTest?'violet':i%2?'mint':'yellow')}<div class="text"><b>${esc(title)}</b><small>${r.repeatUsage?'Interval '+task.round+' · ':''}${esc(desc)}${!isTest&&['todo','retry'].includes(state)?task.photoRequired?' · Photo required':' · No photo needed':''}</small></div>${!isParent()&&['retry','todo'].includes(state)?pill('Start','ArrowRight','orange'):icon(sym,21,'status '+state)}</button>`;
 }
 function taskList(){
  return `<section class="panel ${isParent()?'':'second'}">${head('Today’s tasks',pill(v.done+' / '+v.tasks.length,'',v.done===v.tasks.length?'green':'orange'))}<div class="list compact">${v.tasks.map(taskRow).join('')||empty('PartyPopper','Nothing due right now','Tasks appear when a rule starts.')}</div></section>`;
 }
 
 ;
+function intervalStatus(e){
+  return 'Interval '+e.round+' · '+(e.photoHold?'Photo approval required':e.locked?'Limit reached':duration(Math.max(0,e.limit-e.minutes))+' left')+' · '+duration(e.limit)+' total';
+}
 function schedule(r){
   const days=r.once?'Today only':r.days.length===7?'Every day':r.days.map(i=>Core.weekdays[i]).join(', ');
-  return days+' · '+(r.minutes?'After '+duration(r.minutes)+' of use':r.time==='00:00'?'Midnight':formatTime(r.time));
+  return days+' · '+(r.minutes?(r.repeatUsage?'Every ':'After ')+duration(r.minutes)+' of use':r.time==='00:00'?'Midnight':formatTime(r.time));
 }
 function rulesPage(){
   return `<div class="cards">${v.entries.map(e=>{
@@ -1132,6 +1206,7 @@ function rulesPage(){
     <div class="row">${v.apps.filter(a=>e.ids.includes(a.id)).slice(0,4).map(appIcon).join('')}<span class="sub break">${esc(appNames(r))}</span></div>
     <div class="tight">${e.tasks.map(x=>`<div class="row small">${icon(x.i===-1?'BookOpen':'Camera',17)}${esc(x.title)}${x.i===-1?' · '+'Level '+Core.levelOf(r.quiz)+'/10 · '+r.quiz.pass+'%':''}</div>`).join('')}</div>
     <div class="row sub">${icon('CalendarClock',17)}${schedule(r)}</div>
+    ${r.repeatUsage&&e.scheduled?`<small>${intervalStatus(e)}</small>`:''}
     <div class="row">${btn('edit:'+r.id,'Edit','Pencil','secondary')}${btn('toggle:'+r.id,r.paused?'Resume':'Pause',r.paused?'Play':'Pause','secondary')}${ib('remove:'+r.id,'Remove rule','Trash2','danger')}</div></article>`;
   }).join('')||`<div class="panel">${empty('ShieldCheck','Set your first rule','Choose apps and what it takes to unlock them.',btn('new','New rule','Plus'))}</div>`}</div>`;
 }
@@ -1149,19 +1224,34 @@ function familyPage(){
 }
 function devicePage(){
  return `<div class="panel pad gap"><h2>${esc(k.name)}’s device</h2><p>${demo?'This sample device simulates blocking. Switch to Parent view to change rules.':native()?'This device syncs with your parent account. Ask a parent to finish setting up controls.':'This browser supports tasks and approvals. A configured native app is required to control other apps.'}</p>
+ ${!demo?'<p class="hint">DoneFirst is a visible parent-controlled app. It can share selected app usage and task progress with your parent. Do not submit photos containing people, identifying details, or private information.</p>':''}${privacyLinks()}
  ${demo?btn('switch','Parent view','Users'):`<div class="row wrapline">${native()?btn('setup','Set up app controls','Settings')+(native()==='Android'?btn('callsSetup','Outgoing call settings','Phone','secondary'):'')+btn('alertsOn','Allow time alerts','Bell','secondary'):''}${btn('release','Unlink this device','Unlink','secondary')}</div>`}</div>`;
 }
 
 ;
-function editor(id,app){
+function editor(id,app,limitMode=false){
   const emergency=!!k.numbers?.length;
-  const r=k.rules.find(r=>r.id===id)||{targets:app?[app]:[],chores:[],days:Core.allDays,time:'00:00',minutes:0,once:!!app};
+  const r=k.rules.find(r=>r.id===id)||{targets:app?[app]:[],chores:[],days:Core.allDays,time:'00:00',minutes:limitMode?180:0,once:!!app&&!limitMode,repeatUsage:limitMode};
   const q=r.quiz||{subjects:['Math'],level:'Easy',count:5,pass:80};
   const ss=r.once?'today':r.days.length===7?'daily':'custom';
   const trigger=r.minutes?'usage':r.time==='00:00'?'now':'time';
   const taskType=r.chores.length?(r.quiz?'both':'chores'):'quiz';
-  sheet('editor',id?'Edit rule':app?'Assign now':'New rule',form('editorForm',`
+  const timing=`
+    <div class="gap usageSetup">
+    <div class="pair">${select('repeat','Repeat',[['daily','Every day'],['custom','Specific days'],['today','Today only']],ss)}
+    ${select('trigger','Starts',[['now','Immediately'],['time','At a time'],['usage','After usage']],trigger)}</div>
+    <div class="choices days" id="days">${Core.weekdays.map((s,i)=>choice('days',i,s.slice(0,2),r.days.includes(i))).join('')}</div>
+    <label id="clockConfig">Start time<input name="time" type="time" value="${r.time}"></label>
+    <section id="usageConfig" class="gap inset">
+      <div class="row">${icon('Clock3',19)}<b>Usage limit</b></div>
+      <div class="pair">${input('Hours','hours','0',2,Math.floor(r.minutes/60),'type="number" min="0" max="24"') }${input('Minutes','minutes','0',2,r.minutes%60,'type="number" min="0" max="59"')}</div>
+      ${switchRow('repeatUsage','Repeat after every interval',r.repeatUsage===true)}
+      <p class="hint" id="intervalInfo"></p>
+      <small>Counts today’s use across selected apps. Tasks open up to 30 minutes early. A submitted photo blocks the linked apps until a parent approves it.</small>
+    </section></div>`;
+  sheet('editor',id?'Edit rule':limitMode?'Set usage limit':app?'Assign now':'New rule',form('editorForm',`
     <input type="hidden" name="rid" value="${id||''}">
+    ${limitMode?`<div class="row">${appIcon(k.apps.find(x=>x.id===app))}<h3>${esc(k.apps.find(x=>x.id===app).name)}</h3></div>`+timing:''}
     ${input('Rule name','name','e.g. Before screen time',60,r.name||'')}
     <div class="tight"><div class="label">Choose apps for ${esc(k.name)}</div>
     <div class="choices selectApps" id="appChoices">
@@ -1178,15 +1268,12 @@ function editor(id,app){
     <input name="difficulty" aria-label="Test difficulty" type="range" min="1" max="10" step="1" value="${Core.levelOf(q)}">
     <div class="spread sub"><span>Easiest</span><span>Hardest</span></div></label>
     <span class="sub">Age ${k.age||10} · ${gradeName(Core.gradeOf(k))}${(k.age||10)<13?' · Tips included':''} · Adjust in Settings</span>
-    <div class="pair">${select('count','Questions',[3,5,8,10],q.count)}${select('pass','Pass mark',[50,60,70,80,90,100].map(n=>[n,n+'%']),q.pass)}</div></div>
+    <div class="pair">${select('count','Questions',Array.from({length:23},(_,i)=>i+3),q.count)}${select('pass','Pass mark',[50,60,70,80,90,100].map(n=>[n,n+'%']),q.pass)}</div></div>
     <div id="choreConfig" class="gap inset"><b>Chores</b><div class="tight" id="choreFields">${Array.from({length:Math.max(3,r.chores.length)},(_,i)=>choreField(i,r.chores[i],r.chorePhotos?.[i])).join('')}</div>${link('moreChores','Add more chores','Plus')}<p class="sub">Leave unused chores blank. Turn off the photo requirement to let your child mark a chore done without approval.</p></div>
-    <div class="pair">${select('repeat','Repeat',[['daily','Every day'],['custom','Specific days'],['today','Today only']],ss)}${select('trigger','Starts',[['now','Immediately'],['time','At a time'],['usage','After usage']],trigger)}</div>
-    <div class="choices days" id="days">${Core.weekdays.map((s,i)=>choice('days',i,s.slice(0,2),r.days.includes(i))).join('')}</div>
-    <label id="clockConfig">Start time<input name="time" type="time" value="${r.time}"></label>
-    <div id="usageConfig" class="tight"><div class="pair">${input('Hours','hours','0',2,Math.floor(r.minutes/60),'type="number" min="0" max="24"')}${input('Minutes','minutes','0',2,r.minutes%60,'type="number" min="0" max="59"')}</div><p class="sub">Combined daily use of selected apps. Tasks open 30 minutes before the limit, or right away for shorter limits. Finish early to keep access.</p></div>
+    ${!limitMode?timing:''}
     <p class="hint" id="summary"></p>
     ${id?'<p class="hint warn">Saving replaces the rule, enables it and resets its tasks for today.</p>':''}
-    ${submit(id?'Save changes':app?'Assign rule':'Create rule','Check')}`));
+    ${submit(id?'Save changes':limitMode?'Save usage limit':app?'Assign rule':'Create rule','Check')}`));
   updateEditor();
 }
 function photoSwitch(required=true){
@@ -1206,7 +1293,12 @@ function updateEditor(changed){
   meter.style.setProperty('--level',(meter.value-1)/9*100+'%');
   const fd=new FormData(f),rep=fd.get('repeat'),tr=fd.get('trigger'),type=fd.get('type');
   $('#testConfig').hidden=type==='chores';$('#choreConfig').hidden=type==='quiz';$('#safety').hidden=!!k.numbers?.length&&!fd.has('all')&&!fd.getAll('apps').some(v=>['calls','texts'].includes(v));$('#days').hidden=rep!=='custom';$('#clockConfig').hidden=tr!=='time';$('#usageConfig').hidden=tr!=='usage';
-  $('#summary').textContent=(tr==='now'?'Blocks immediately on selected days. ':tr==='usage'?'Blocks once the daily limit is reached. ':'Blocks at the scheduled time. ')+(rep==='today'?'Expires at midnight.':'Progress resets at midnight.')+' Times use '+family.zone.replaceAll('_',' ')+'.';
+  const minutes=Number(fd.get('hours'))*60+Number(fd.get('minutes')),repeat=fd.has('repeatUsage');
+  const marks=[1,2,3].map(n=>minutes*n).filter(n=>n<=1440).map(duration);
+  $('#intervalInfo').textContent=!(minutes>0&&minutes<=1440)?'Choose a limit between 1 minute and 24 hours.':
+    repeat?'New tasks every '+duration(minutes)+' of use. '+(marks.length>1?'Limits at '+marks.join(', ')+(minutes*4<=1440?' and so on.':'.'):''):
+    'Tasks trigger once at '+duration(minutes)+' of use each day.';
+  $('#summary').textContent=(tr==='now'?'Blocks immediately on selected days. ':tr==='usage'?repeat?'Each interval needs its own completed tasks. ':'Blocks once the daily limit is reached. ':'Blocks at the scheduled time. ')+(rep==='today'?'Expires at midnight.':'Usage resets at midnight.')+' Times use '+family.zone.replaceAll('_',' ')+'.';
 }
 function addApp(next=false){
   const installed=[...new Map(devices.filter(d=>d.kid===k.id).flatMap(d=>d.catalog||[]).filter(app=>!k.apps.some(a=>a.pkg===app.pkg)).map(app=>[app.pkg,app])).values()];
@@ -1223,16 +1315,18 @@ function showApp(id){
  ${a.review?`<div class="hint warn">${k.daily.skip?'Day pass active until midnight.':a.review==='denied'?'Blocked by parent. Approval required.':a.held?'Waiting for parent approval.':'Your parent is reviewing this app.'}</div>`:''}
  ${['calls','texts'].includes(a.id)?'<div class="hint">Emergency services and parent-approved contacts are exempt. Status shows your rule. Phone and text restrictions depend on device support.</div>':''}
  ${tasks.length?`<div class="tight"><div class="label">${a.locked?'Complete these tasks to unlock':'Finish early to keep access'}</div><div>${tasks.map(taskRow).join('')}</div></div>`:a.review?'':`<div class="hint">No tasks are blocking this app right now.${demo?' This is a simulation.':''}</div>`}
- ${a.rules.map(e=>`<div class="spread inset"><div class="text break"><b>${esc(e.rule.name)}</b><small>${e.rule.paused?'Paused · ':''}${schedule(e.rule)}</small></div>${isParent()?ib('edit:'+e.rule.id,'Edit rule','Pencil'):''}</div>`).join('')}
+ ${a.rules.map(e=>`<div class="spread inset"><div class="text break"><b>${esc(e.rule.name)}</b><small>${e.rule.paused?'Paused · ':''}${schedule(e.rule)}</small>${e.rule.repeatUsage&&e.scheduled?`<small>${intervalStatus(e)}</small>`:''}</div>${isParent()?ib('edit:'+e.rule.id,'Edit rule','Pencil'):''}</div>`).join('')}
  ${isParent()&&!a.review?btn('assign:'+a.id,'Assign a test or chore now','Zap','full'):''}
+  ${isParent()&&!a.review&&!['calls','texts'].includes(a.id)?btn('limit:'+a.id,'Set usage limit','Clock3','secondary full'):''}
  ${demo&&!['calls','texts'].includes(id)?`<div class="sep"></div><small>Preview usage · ${duration(a.used)} today</small>${a.locked?'':`<div class="row wrapline">${[1,5,15,30,60,600].map(n=>btn('use:'+id+':'+n,'+'+duration(n),'Clock3','secondary')).join('')}</div>`}`:''}</div>`);
 }
 function review(id){
  const x=pending.find(x=>x.id===id);
  if(!x)throw Error('That photo is no longer waiting for review.');
  sheet('review','Review photo',`<div class="gap"><div><h2>${esc(x.title)}</h2><small>${esc(x.person.name)} · ${formatTime(x.at)}${x.photo==='sample'?' · Sample illustration':''}</small></div>${photo(x.photo)}
- <p class="sub">For ${esc(appNames(x.person.rules.find(r=>r.id===x.rid),x.person))}. Other active tasks still apply.</p>
+ <p class="sub">${x.person.rules.find(r=>r.id===x.rid)?.repeatUsage?'Interval '+x.round+' · ':''}For ${esc(appNames(x.person.rules.find(r=>r.id===x.rid),x.person))}. The apps stay blocked during review and if you send the photo back. Other active tasks still apply.</p>
  ${input('Note if sending back','note','e.g. Please tidy up the pillows too',120)}<div class="pair">${btn('decision:'+id+':no','Send back','RotateCcw','secondary')}${btn('decision:'+id+':yes','Approve','Check')}</div></div>`);
+ modal.dataset.proof=x.id;
 }
 
 ;
@@ -1251,7 +1345,7 @@ function settings(section=''){
  ${portraitControls(k)}
  ${suggestionPanel()}
  ${form('settingsForm',`
- <section class="tight"><h3>Learning profile</h3><div class="pair">${select('age','Age',Array.from({length:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
+ <section class="tight"><h3>Learning profile</h3><div class="pair">${select('age','Age',Array.from({length:releaseMode?14:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
  <p id="gradeInfo" class="sub">${learningText(age,k.grade)}</p>
  <small>Question sets rotate daily. ${demo?'The preview uses a saved copy of public data.':'The service checks public data every 14 days.'} World Bank and USGS data from ${new Date(factsDate).toLocaleDateString()}.</small></section>
  <section class="gap" id="emergencySection"><div class="row">${icon('Phone',18)}<h3>Emergency numbers</h3></div>
@@ -1264,7 +1358,7 @@ function settings(section=''){
  ${Object.entries(notificationKinds).map(([id,label])=>switchRow(id,label,family.prefs?.[id]!==false)).join('')}
  ${!demo&&native()?btn('alertsOn','Allow device notifications','Bell','secondary'):''}</section>
  ${submit('Save settings')}`)}
- ${preview||btn('account:code','Get a recovery code','ShieldCheck','secondary')+btn('logout','Sign out','LogOut','secondary')+link('account:erase','Delete family account','Trash2')}</div>`);
+ ${preview||btn('account:code','Get a recovery code','ShieldCheck','secondary')+btn('logout','Sign out','LogOut','secondary')+(releaseMode?link('eraseChild:'+k.id,'Delete this child profile','Trash2'):'')+link('account:erase','Delete family account','Trash2')+privacyLinks()}</div>`);
  bindSuggestionPanel();
  if(section)$('#'+section)?.scrollIntoView({block:'start'});
 }
@@ -1360,15 +1454,19 @@ function simulateInstall(p=k,f=family,now=t){
  const item=examples.find(e=>!p.apps.some(x=>x.pkg===e.pkg));
  if(item)Core.discover(f,p,now,[item],[]);
 }
-function remaining(e){return Math.min(30,Math.max(0,e.rule.minutes-e.minutes));}
+function remaining(e){return Math.min(30,Math.max(0,e.limit-e.minutes));}
 function timeBanner(e){
- const msg=e.early?remaining(e)+' min of use left':'Time limit reached';
- return `<button class="banner ${e.early?'':'stop'}" data-do="due:${e.rule.id}">${icon(e.early?'AlarmClock':'LockKeyhole',22)}<span class="flex"><b>${msg} · ${esc(appNames(e.rule))}</b><small>${e.early?'Finish early to keep using the app.':'Complete the required tasks to continue.'}</small></span>${icon('ChevronRight',17)}</button>`;
+ const msg=e.photoHold?'Photo approval required':e.early?remaining(e)+' min of use left':'Time limit reached';
+ return `<button class="banner ${e.early?'':'stop'}" data-do="due:${e.rule.id}">${icon(e.early?'AlarmClock':'LockKeyhole',22)}<span class="flex"><b>${msg} · ${esc(appNames(e.rule))}</b><small>${e.rule.repeatUsage?'Interval '+e.round+' · ':''}${e.photoHold?'Linked apps stay blocked until approval.':e.early?'Finish early to keep using the app.':'Complete the required tasks to continue.'}</small></span>${icon('ChevronRight',17)}</button>`;
 }
 function openDue(rid){
  const e=v.entries.find(e=>e.rule.id===rid);
  if(!e?.available||k.daily.skip||e.done){closeSheet();return notify('This limit is no longer due.');}
- sheet('due',e.early?'Finish early':'Time limit reached',`<div class="gap"><h3>${esc(appNames(e.rule))}</h3><p class="hint ${e.early?'':'warn'}">${e.early?remaining(e)+' minutes of use left. Complete the tasks now to avoid this block. Photos still need approval.':'You reached your '+duration(e.rule.minutes)+' limit. Finish these tasks to keep going.'}</p><div>${e.tasks.map(taskRow).join('')}</div>${btn('close',e.early?'Remind me at the limit':'Back to my day','Clock3','secondary')}</div>`);
+ const message=e.photoHold?'Linked apps stay blocked while a parent reviews a photo. If it is sent back, submit a new one.':
+    e.early?remaining(e)+' minutes of use left. Finish early to avoid the limit. Sending a photo locks the apps during review.':
+    'You reached '+duration(e.limit)+' of use. Finish these tasks to keep going.';
+ sheet('due',e.photoHold?'Photo approval required':e.early?'Finish early':'Time limit reached',`<div class="gap"><h3>${esc(appNames(e.rule))}</h3>${e.rule.repeatUsage?pill('Interval '+e.round,'Clock3'):''}<p class="hint ${e.early?'':'warn'}">${message}</p><div>${e.tasks.map(taskRow).join('')}</div>${btn('close',e.early?'Remind me at the limit':'Back to my day','Clock3','secondary')}</div>`);
+ modal.dataset.slot=e.key;
 }
 function announce(){
  if(isParent()){
@@ -1388,9 +1486,9 @@ function announce(){
     return;
  }
  const alerts=timeAlerts();
- const flagged=alerts.find(e=>e.locked&&!shown.has(t.date+e.rule.id));
+ const flagged=alerts.find(e=>e.locked&&!shown.has(t.date+e.key));
  if(flagged&&(!panel||panel.startsWith('app:'))){
-    shown.add(t.date+flagged.rule.id);openDue(flagged.rule.id);
+    shown.add(t.date+flagged.key);openDue(flagged.rule.id);
  }
 }
 let lastAlert='',factsDate=questions.asOf;
@@ -1412,14 +1510,14 @@ function clearSession(){
  if(native())nativeCall('signout');
  login();
 }
-function accountSheet(op){
- const erase=op==='erase';
- sheet('account',erase?'Delete family account':'Recovery code',form('accountForm',`
- <input type="hidden" name="manage" value="${op}">
- <div class="hint ${erase?'warn':''}">${erase?'This permanently removes the parent account, all children, photos, notes, sessions, access rules and chores from this service. Unlink managed devices while online before deleting.':'Keep your code in a safe place. It works once and replaces any earlier code. A reset signs out all parent sessions and keeps child devices linked.'}</div>
+function accountSheet(op,childId=''){
+ const erase=op==='erase'||op==='eraseChild',child=op==='eraseChild';
+ sheet('account',child?'Delete child profile':erase?'Delete family account':'Recovery code',form('accountForm',`
+ <input type="hidden" name="manage" value="${op}"><input type="hidden" name="childId" value="${esc(childId)}">
+ <div class="hint ${erase?'warn':''}">${child?'This removes the chosen child’s account profile, device sessions, photos, notes, rules, chores and consent record. Other children and the parent account stay intact. Unlink their managed devices online first.':erase?'This permanently removes the parent account, all children, photos, notes, sessions, access rules and chores from this service. Unlink managed devices while online before deleting.':'Keep your code in a safe place. It works once and replaces any earlier code. A reset signs out all parent sessions and keeps child devices linked.'}</div>
  ${input('Parent password','password','Your current password',160,'','type="password" required autocomplete="current-password"')}
  ${erase?input('Type DELETE to confirm','confirm','DELETE',6,'','required pattern="DELETE"'):''}
- ${submit(erase?'Delete family permanently':'Generate recovery code',erase?'Trash2':'ShieldCheck',erase?'danger':'')}`));
+ ${submit(child?'Delete child profile':erase?'Delete family permanently':'Generate recovery code',erase?'Trash2':'ShieldCheck',erase?'danger':'')}`));
 }
 function recoverForm(){
  sheet('recovery','Reset parent password',form('recoverForm',`
@@ -1431,7 +1529,8 @@ function recoverForm(){
 }
 async function accountSubmit(data){
  const result=await api('verify',{...data,email});
- if(result.deleted){clearSession();notify('The family account was deleted.');return}
+ if(result.deleted){clearSession();notify(result.providerDeletionQueued?'Family data deleted from DoneFirst; provider erasure requested.':'The family account was deleted.');return}
+ if(result.childDeleted){closeSheet();kidId='';page='menu';await refresh(true);notify(result.providerDeletionQueued?'Child profile removed; provider erasure requested.':'The child profile and associated data were deleted.');return}
  sheet('recoveryCode','Save this recovery code',`<div class="gap"><p>This code is shown once. Store it privately. Do not share it with anyone.</p><code class="break inset">${esc(result.code)}</code>${btn('close','Done','Check')}</div>`);
 }
 
@@ -1512,8 +1611,8 @@ async function savePortrait(input){
 
 ;
 let session,photoData='';
-function task(rid,i){
-  const r=k.rules.find(r=>r.id===rid),x=v.tasks.find(x=>x.rid===rid&&x.i===i);
+function task(rid,i,round){
+  const r=k.rules.find(r=>r.id===rid),x=v.tasks.find(x=>x.rid===rid&&x.i===i&&x.round===round);
   if(!x)throw Error('Task no longer active.');
   if(x.state==='pending'&&isParent())return review(x.id);
   if(isParent()&&x.state==='done'&&x.completionId)return reviewCompletion(k,x.completionId);
@@ -1522,13 +1621,13 @@ function task(rid,i){
   sheet('task',esc(x.title),`<div class="gap">
   <div class="hint">${x.early?'Finish early to keep access to':'Unlocks'} ${esc(appNames(r))} when all required tasks are done.</div>
   ${quiz?`<div class="row">${tile('GraduationCap','violet')}<div><b>Level ${Core.levelOf(r.quiz)}/10 · ${r.quiz.count} questions</b><small>Get at least ${Math.ceil(r.quiz.count*r.quiz.pass/100)} correct to pass (${r.quiz.pass}%).</small></div></div>`:''}
-  ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:x.photoRequired?'A parent approved this chore.':'Marked done without a photo.'):x.state==='pending'?empty('Clock3','Sent for review','Your parent will check your photo.'):`
+  ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:x.photoRequired?'A parent approved this chore.':'Marked done without a photo.'):x.state==='pending'?empty('Clock3','Sent for review','The linked apps stay blocked until your parent approves the photo.'):`
   ${x.state==='retry'&&!isParent()&&!x.photoRequired?'<p class="hint warn">Your parent sent this chore back. Finish it before marking it done again.</p>':''}
   ${x.note?`<p class="hint warn">Note from parent · ${esc(x.note)}</p>`:''}
   ${isParent()?`<p>${quiz?'Waiting for a passing score.':x.photoRequired?'Waiting for a photo from '+esc(k.name)+'.':esc(k.name)+' can mark this chore done without a photo.'}</p>${btn('edit:'+rid,'Edit rule','Pencil','secondary')}${demo?btn('switch','Try child view','Smartphone'):''}`:
-    quiz?btn('start:'+rid,'Start test','ArrowRight'):!x.photoRequired?`<p>No photo needed. Mark this chore done when you finish.</p>${btn('complete:'+rid+':'+i,'Mark done','Check')}`:`<p>Finish the chore, then add a photo of your work. Keep people and personal details out of the picture.</p>
+    quiz?btn('start:'+rid+':'+x.round,'Start test','ArrowRight'):!x.photoRequired?`<p>No photo needed. Mark this chore done when you finish.</p>${btn('complete:'+rid+':'+i+':'+x.round,'Mark done','Check')}`:`<p>Finish the chore, then send a photo without people or personal details. The linked apps stay blocked until your parent approves it.</p>
     <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
-    <button class="btn" data-do="submit:${rid}:${i}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`}`}</div>`);
+    <button class="btn" data-do="submit:${rid}:${i}:${x.round}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`}`}</div>`);
 }
 function reviewCompletion(person,id){
   const found=isParent()&&Core.findCompletion(family,person,id);
@@ -1580,8 +1679,8 @@ function question(){
 }
 async function nextQuestion(){
  if(session.index<session.questions.length-1){session.index++;return question()}
- const {passed,score,total}=await act({op:'grade',attempt:session.id,rid:session.rid,answers:session.answers});
- sheet('score','Test result',empty(passed?'Trophy':'BookOpen',passed?'You passed!':'Give it another try',`${score} of ${total} correct. ${passed?'Your test is complete for today.':'You need '+Math.ceil(session.pass*total/100)+' correct to pass.'}`,passed?btn('close','See my day','Check'):btn('start:'+session.rid,'Try again','RotateCcw')));
+ const {passed,score,total}=await act({op:'grade',attempt:session.id,rid:session.rid,round:session.round,answers:session.answers});
+ sheet('score','Test result',empty(passed?'Trophy':'BookOpen',passed?'You passed!':'Give it another try',`${score} of ${total} correct. ${passed?'This test is complete.':'You need '+Math.ceil(session.pass*total/100)+' correct to pass.'}`,passed?btn('close','See my day','Check'):btn('start:'+session.rid+':'+session.round,'Try again','RotateCcw')));
 }
 
 ;
@@ -1801,7 +1900,7 @@ function confirmAction(title,body,action,txt){
   sheet('confirm',title,`<div class="gap"><p>${body}</p><div class="pair">${btn('close',txt==='Cancel chore'?'Keep chore':'Cancel','','secondary')}${btn(action,txt,'','danger')}</div></div>`);
 }
 async function dispatch(action,button){
- const [op,id,arg]=action.split(':');
+ const [op,id,arg,round]=action.split(':');
  if(op.startsWith('chore'))return choreAction(op,id,arg,button);
  switch(op){
   case 'profile':kidId=id;if(demo){demoStore.id=id;who.kid=id;saveDemo()}render();return settings();
@@ -1840,7 +1939,7 @@ async function dispatch(action,button){
       await act({op:'skip',on:false});return notify('Day pass ended.');
   case 'skipOn':await act({op:'skip',on:true});closeSheet();return notify('Full access until midnight.');
   case 'moreNumbers':$('#numbers').insertAdjacentHTML('beforeend',contactField());return $('#numbers input:last-child').focus();
-  case 'moreChores':$('#choreFields').insertAdjacentHTML('beforeend',choreField($('#choreFields .accessChore').length));return $('#choreFields .accessChore:last-child [name=chore]').focus();
+  case 'moreChores':$('#choreFields').insertAdjacentHTML('beforeend',choreField($$('#choreFields .accessChore').length));return $('#choreFields .accessChore:last-child [name=chore]').focus();
   case 'emergency':{
     $('#safety').innerHTML=`<b>Add a trusted adult’s full number</b>${contactField()}${btn('saveNumber','Save emergency number','Check','secondary')}<small>Emergency services are always exempt.</small>`;
     return $('#safety input').focus();
@@ -1863,7 +1962,7 @@ async function dispatch(action,button){
   }
   case 'choose':return sheet('choose','Choose a child',`<div class="gap"><div>${family.kids.map(p=>`<button class="line" data-do="pick:${p.id}"><div class="profile">${avatar(p)}</div><b class="flex">${esc(p.name)}</b>${icon(p.id===k.id?'Check':'ChevronRight')}</button>`).join('')}</div>${btn('addKid','Add child','Plus','secondary')}</div>`);
   case 'pick':kidId=id;if(demo){demoStore.id=id;who.kid=id;saveDemo()}return go(['rules','newapps','chores','family'].includes(page)?page:'home');
-  case 'addKid':case 'rename':return sheet(op,id?'Rename child':'Add child',form('kidForm',`<input type="hidden" name="id" value="${id||''}">${input('Child’s nickname','name','Name',26,family.kids.find(p=>p.id===id)?.name,'required')}${submit(id?'Save name':'Add child')}`));
+  case 'addKid':case 'rename':return sheet(op,id?'Rename child':'Add child',form('kidForm',`<input type="hidden" name="id" value="${id||''}">${releaseMode&&!id?'<p class="hint">A separate verified parent consent code is required for each new child. Obtain it from DoneFirst before entering child information.</p>'+input('Verified consent code','consentCode','One-use code',48,'','required type="password" autocomplete="off"')+choice('guardian','yes','I am this child’s parent or legal guardian.',false):input('Child’s nickname','name','Nickname',26,family.kids.find(p=>p.id===id)?.name,'required')}${submit(id?'Save name':'Add child')}`));
   case 'filter':if(!id)return sheet('filter','App access',`<div class="gap">${['all','locked','open'].map((x,i)=>btn('filter:'+x,['All apps','Locked apps','Open apps'][i],filter===x?'Check':'',filter===x?'soft':'secondary')).join('')}</div>`);
    filter=id;closeSheet();return render();
   case 'addApp':return addApp();
@@ -1879,6 +1978,7 @@ async function dispatch(action,button){
   }
   case 'new':return editor();
   case 'assign':return editor('',id);
+  case 'limit':return editor('',id,true);
   case 'edit':return editor(id);
   case 'toggle':await act({op:'toggle',rid:id});return notify('Rule updated.');
   case 'remove':return confirmAction('Delete rule?','This removes its tasks and any pending photos. Other active rules will still apply.','delete:'+id,'Delete');
@@ -1886,18 +1986,19 @@ async function dispatch(action,button){
   case 'review':return review(id);
   case 'decision':{
     const x=pending.find(x=>x.id===id);
-    if(!x)throw Error('That submission has changed.');
-    await act({op:'review',proof:id,rid:x.rid,i:x.i,approve:arg==='yes',note:$('[name=note]').value},x.person.id);
+    if(!x)throw Error('That photo has changed.');
+    await act({op:'review',proof:id,rid:x.rid,i:x.i,round:x.round,approve:arg==='yes',note:$('[name=note]').value},x.person.id);
     closeSheet();return notify(arg==='yes'?'Chore approved.':'Sent back for another try.');
   }
-  case 'task':return task(id,Number(arg));
-  case 'complete':await act({op:'complete',rid:id,i:Number(arg)});closeSheet();return notify('Chore marked done.');
-  case 'submit':await act({op:'submit',rid:id,i:Number(arg),photo:photoData});photoData='';closeSheet();return notify('Photo sent for approval.');
-  case 'start':session={...await act({op:'start',rid:id}),rid:id,answers:[],index:0,pass:k.rules.find(r=>r.id===id).quiz.pass};return question();
+  case 'task':return task(id,Number(arg),Number(round));
+  case 'complete':await act({op:'complete',rid:id,i:Number(arg),round:Number(round)});closeSheet();return notify('Chore marked done.');
+  case 'submit':await act({op:'submit',rid:id,i:Number(arg),round:Number(round),photo:photoData});photoData='';closeSheet();return notify('Photo sent for approval.');
+  case 'start':session={...await act({op:'start',rid:id,round:Number(arg)}),rid:id,round:Number(arg),answers:[],index:0,pass:k.rules.find(r=>r.id===id).quiz.pass};return question();
   case 'answer':session.answers[session.index]=Number(id);return question();
   case 'prev':session.index--;return question();
   case 'next':return nextQuestion();
   case 'account':return accountSheet(id);
+  case 'eraseChild':return accountSheet('eraseChild',id);
   case 'recover':return recoverForm();
   case 'logout':await api('logout');return clearSession();
   case 'revoke':return confirmAction('Unlink device?','This installation will lose access at its next sync. Local controls may remain until the device checks in.','unlink:'+id,'Unlink');
@@ -1928,8 +2029,10 @@ async function submitForm(el){
  if(el.id==='login'){
   if(data.mode==='child'&&!data.kid){
     const {kids}=await api('children',data);
+    Core.need(kids.length,'No consent-approved children are available. Use the parent dashboard first.');
     return sheet('enroll','Who uses this device?',form('enrollForm',`<p class="sub">This installation will only show the selected child’s tasks and apps. Do not save your password on a child’s device.</p>${select('kid','Child profile',kids.map(p=>[p.id,esc(p.name)]),'')}${submit('Link device','Link')}`));
   }
+  if(releaseMode&&data.mode==='signup')Core.need(data.guardian==='yes','Confirm that you are the parent or legal guardian.');
   await api(data.mode==='signup'?'signup':'login',{...data,zone});page='menu';kidId='';return refresh(true);
  }
  if(el.id==='enrollForm'){
@@ -1938,12 +2041,13 @@ async function submitForm(el){
  }
  if(el.id==='verifyForm'){
    const release=panel==='release';
-   await api('verify',{...data,release});closeSheet();
+   await api('verify',{...data,release,enableControls:!release});closeSheet();
    if(release){if(native())nativeCall('release');who=null;bridgeReady=false;page='home';return login()}
    nativeCall('setup',{app:data.app||''});return;
  }
  if(el.id==='kidForm'){
-   const result=await act({op:data.id?'rename':'addKid',name:data.name},data.id||k.id);
+   if(releaseMode&&!data.id)Core.need(data.guardian==='yes','Confirm that you are the parent or legal guardian.');
+   const result=await act({op:data.id?'rename':'addKid',name:data.name,consentCode:data.consentCode,guardian:data.guardian},data.id||k?.id||'');
    if(result.kid){go('family');return dispatch('profile:'+result.kid)}
    return closeSheet();
  }
@@ -1955,7 +2059,7 @@ async function submitForm(el){
    closeSheet();return notify('Settings saved.');
  }
  if(el.id==='editorForm'){
-   const rows=data.type==='quiz'?[]:$('#choreFields .accessChore').map(row=>({
+   const rows=data.type==='quiz'?[]:$$('#choreFields .accessChore').map(row=>({
      title:row.querySelector('[name=chore]').value.trim(),photo:row.querySelector('[name=photoRequired]').checked
    })).filter(x=>x.title);
    const chores=rows.map(x=>x.title),chorePhotos=rows.map(x=>x.photo);
@@ -1963,7 +2067,7 @@ async function submitForm(el){
    const quiz=data.type==='chores'?null:{difficulty:+data.difficulty,count:+data.count,pass:+data.pass,subjects:all('subjects')};
    const minutes=data.trigger==='usage'?Number(data.hours)*60+Number(data.minutes):0;
    Core.need(data.trigger!=='usage'||minutes>0,'Usage must be at least one minute.');
-   const rule={name:data.name.trim()||chores[0]?.slice(0,60)||quiz.subjects.join(' + ')+' test',targets:data.all?['all']:all('apps'),chores,chorePhotos,quiz,once:data.repeat==='today',days:data.repeat==='custom'?all('days').map(Number):Core.allDays,minutes,time:data.trigger==='time'?data.time:'00:00'};
+   const rule={name:data.name.trim()||chores[0]?.slice(0,60)||quiz.subjects.join(' + ')+' test',targets:data.all?['all']:all('apps'),chores,chorePhotos,quiz,once:data.repeat==='today',days:data.repeat==='custom'?all('days').map(Number):Core.allDays,minutes,repeatUsage:minutes>0&&fd.has('repeatUsage'),time:data.trigger==='time'?data.time:'00:00'};
    const result=await act({op:'save',rid:data.rid,rule});
    closeSheet();return notify(v.entries.find(x=>x.rule.id===result.rid)?.locked?'Rule active. Tasks are due now.':'Rule saved.');
  }
@@ -1975,7 +2079,7 @@ async function runAction(fn,el){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b){e.preventDefault();runAction(()=>dispatch(b.dataset.do,b))}});
 document.addEventListener('submit',e=>{e.preventDefault();runAction(()=>submitForm(e.target),e.target)});
-document.addEventListener('input',e=>{if(e.target.name==='difficulty')updateEditor();if(panel==='planner')updatePlan()});
+document.addEventListener('input',e=>{if(panel==='editor'&&['difficulty','hours','minutes'].includes(e.target.name))updateEditor();if(panel==='planner')updatePlan()});
 document.addEventListener('change',e=>{
  if(e.target.id==='portraitFile')runAction(()=>savePortrait(e.target));
  else if(e.target.name==='recipient'&&panel==='notes')$('#noteHistory').innerHTML=noteCards(kidFor(e.target.value).notes||[],true);

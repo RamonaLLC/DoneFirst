@@ -1,10 +1,10 @@
-# DoneFirst 0.8 · Android over Wi-Fi
+# DoneFirst 0.9 · Android over Wi-Fi
 
 **Use the Wi-Fi APK on a dedicated Android 10 or newer phone.** The same APK includes an offline family. No USB debugging, device reset, enrollment or ChatGPT login is needed for this setup.
 
 ## Just open the app
 
-Install **DoneFirst-Android-WiFi.apk** from the 0.8 build. Open **DoneFirst Wi-Fi → Explore the offline sample**. You can switch between parent and child views, try chores and quizzes, and advance the sample day. The offline family stays on the phone. You can leave it using Android Back and link to your own PC later.
+Install **DoneFirst-Android-WiFi.apk** from the 0.9 build. Open **DoneFirst Wi-Fi → Explore the offline sample**. You can switch between parent and child views, try chores and quizzes, and advance the sample day. The offline family stays on the phone. You can leave it using Android Back and link to your own PC later.
 
 ## Connect to your Windows dashboard
 

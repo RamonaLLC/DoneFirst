@@ -1,27 +1,20 @@
-# DoneFirst
+# DoneFirst — 0.10 Google Play release candidate
 
-Android beta **0.8** for family app access, educational activities and household chores. In **Chores** and **App Access**, set **Require photo** separately for each chore. Keep it on for parent approval or turn it off to let a child tap **Mark done**. Only App Access tasks affect app restrictions.
+Family app access, learning activities and household chores for parent-operated child accounts (ages 4–17).
 
-In **App Access → New apps**, choose **View in app store** to check a pending or denied app on Google Play. In **Family settings → Suggest a change**, parents can open an email draft addressed to revenantservicesinc@gmail.com and send it from their email app.
+**Release status:** Source and preparation materials for 0.10 are consolidated here. All 46 automated core/server/private-browser tests and two browser UI checks passed, and an isolated Android debug App Bundle compiled with zero lint errors. This is **not a published or production-signed Play build**. Live HTTPS hosting, k-ID product and verifiable parental-consent testing, operator-approved privacy/terms, authorized physical-device testing, upload signing and Play Console review remain outstanding.
 
-Parents can open a no-photo completion alert or the completed chore and choose **Send back** with an optional note. Linked apps block again on the next managed device sync. Other completed tasks stay done.
+## Start here
+- [Release readiness and test checklist](outputs/DoneFirst/PLAY_STORE_READINESS.md)
+- [Google Cloud deployment handoff](outputs/DoneFirst/GOOGLE_CLOUD_HANDOFF.md)
+- [Verified test results](outputs/DoneFirst/QA_RESULTS.md)
+- [Privacy notice draft](outputs/DoneFirst/PRIVACY_NOTICE_DRAFT.txt) and [terms draft](outputs/DoneFirst/TERMS_DRAFT.txt) — require operator review before publishing.
+- [Store listing draft](outputs/DoneFirst/STORE_LISTING_DRAFT.md) and [fictional-data store assets](outputs/DoneFirst/store-assets/)
+- [Application source](outputs/DoneFirst/) and [Android Gradle project](outputs/DoneFirst/native/android/)
 
-## Downloads
+## Important limitations
+The Android app uses explicitly authorized managed-device enrollment and visible monitoring; a normal Play installation is a dashboard and task app, not automatically able to suspend other apps. The production guard prevents builds with placeholder hosting or missing upload-key configuration. Children cannot independently enroll or edit their identity/profile data, and managed consent must be validated against the real provider before live activation. No real family data, keys or credentials are included.
 
-| File | Use |
-| --- | --- |
-| [DoneFirst Android Wi-Fi APK](outputs/DoneFirst-Android-WiFi.apk) | Recommended. Install on Android 10 or later. Choose the offline family or link to the matching Windows PC. |
-| [Windows Wi-Fi launcher](<outputs/Start DoneFirst Wi-Fi.cmd>) | Run from the original workspace. [Read the setup guide](outputs/DoneFirst/WIFI.md) first. |
-| [USB Android APK](outputs/DoneFirst-Android-Beta.apk) | Alternative build for the matching USB launcher and computer. |
-| [Offline preview](outputs/DoneFirst-Preview.apk) | Standalone 0.8 sample with no network permissions. |
+The three APK files and Windows launchers at the root of `outputs/` are retained **legacy 0.8 beta artifacts**, not 0.10 builds. Do not upload these APKs to Google Play or use them against the new production backend. Their matching old source is available at [the 0.8 Git commit](https://github.com/RamonaLLC/DoneFirst/tree/11a2e7219c1ebd3607015b425bdc9439bead6fc8). Existing commit history and legacy checksums remain intact. No debug AAB is distributed here.
 
-On the APK file page choose **Download raw file**. A GitHub copy does not include a PC’s private credentials. If you are using another computer, build a matching Wi-Fi APK following the [developer notes](outputs/DoneFirst/WIFI.md#developer-notes).
-
-## Project
-
-- [Feature guide](outputs/DoneFirst/README.md) and [Android instructions](outputs/DoneFirst/ANDROID.md)
-- [App and server source](outputs/DoneFirst/) and [Android project](outputs/DoneFirst/native/android/)
-- [Browser beta source and setup](outputs/DoneFirst/BETA.md)
-- [Build notes](outputs/DoneFirst/BUILD.md) and [APK checksums](SHA256SUMS.txt)
-
-For an existing installation, update the matching app and restart the PC launcher with the 0.8 source. Older family records are upgraded when opened. Use fictional family data. A standard installation does not enable managed-device enforcement. This beta has not been tested on an Android device.
+Operator: Revenant Services Inc · revenantservicesinc@gmail.com.

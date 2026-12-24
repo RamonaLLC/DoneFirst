@@ -16,7 +16,7 @@ public final class CallGuard extends CallRedirectionService {
             SharedPreferences db=MainActivity.prefs(this);
             long age=System.currentTimeMillis()-db.getLong("last",0L);
             if(age>=0&&age<45000&&MainActivity.owner(this)&&db.getBoolean("active",false)
-                    &&db.getBoolean("gateCalls",false)&&"tel".equals(handle.getScheme())){
+                    &&db.getBoolean("gateCalls",false)&&Monitor.visible(this)&&"tel".equals(handle.getScheme())){
                 String raw=handle.getSchemeSpecificPart();
                 String digits=PhoneNumberUtils.normalizeNumber(raw);
                 JSONArray allow=new JSONArray(db.getString("exempt","[]"));

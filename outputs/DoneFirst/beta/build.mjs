@@ -60,7 +60,7 @@ change('<h1>${signup?',`<div class="betaBar"><span class="betaTag">Private beta<
 change('Create one parent account for your family. You can add more children in Family Management.','Use a fictional email, nickname and a new test password. Only one family is needed for both phones.');
 change('Use your parent account on every device.','Use the same DoneFirst parent login on both phones. Keep your ChatGPT password separate.');
 change("'you@example.com',200","'parent@example.com',200");
-change("${!native()?link('preview','Explore the sample family','Eye'):''}",'<p class="betaIntro">Test data only. This browser beta syncs tasks and approvals. Device blocking is simulated.</p>');
+change("${!native()&&!releaseMode?link('preview','Explore the sample family','Eye'):''}",'<p class="betaIntro">Test data only. This browser beta syncs tasks and approvals. Device blocking is simulated.</p>');
 change('<section class="hero welcome">','<div class="betaBar"><span class="betaTag">Private beta · ${p?"Parent":"Child"}</span>${link("betaHelp","Testing guide","Info")}</div><section class="hero welcome">');
 change("case 'simulate':if(demo){simulateInstall();syncDemo();notify('New app added for review.')}return;","case 'simulate':await act({op:'betaInstall'});return notify('Test app added for review.');");
 change('const sample=demo&&examples.some','const sample=examples.some');

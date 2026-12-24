@@ -47,13 +47,45 @@ const Core = (() => {
       }
     }
   }
+  // Each occurrence has its own proofs, quiz attempt and device warning.
+  const slot=(id,round)=>round===1?id:id+'.'+round;
+  const belongs=(key,id)=>key===id||key.startsWith(id+'.');
+  const finished=(r,w)=>!!w&&(!r.quiz||w.passed===true)&&r.chores.every((_,i)=>w.proofs[i]?.state==='done');
+  function clearRule(k,id){
+    for(const map of [k.daily.work,k.daily.hits,k.daily.warnings||{}]){
+      for(const key of Object.keys(map))if(belongs(key,id))delete map[key];
+    }
+  }
+  function carryPhotos(k,date){
+    const saved=[];
+    for(const [key,w] of Object.entries(k.daily?.work||{})){
+      const rule=k.rules.find(r=>belongs(key,r.id));
+      if(!rule)continue;
+      const chores=[],proofs={};
+      rule.chores.forEach((title,i)=>{
+        const proof=w.proofs[i];
+        if(rule.chorePhotos?.[i]!==false&&['pending','retry'].includes(proof?.state)){
+          proofs[chores.length]=proof;chores.push(title);
+        }
+      });
+      if(chores.length){
+        const id=rule.carry?rule.id:makeId();
+        saved.push({rule:{...rule,id,carry:true,once:date,minutes:0,repeatUsage:false,time:'00:00',
+          name:rule.carry?rule.name:'Photo review · '+rule.name.slice(0,44),chores,chorePhotos:chores.map(()=>true),quiz:null},proofs});
+      }
+    }
+    return saved;
+  }
   function roll(fam,t) {
     let changed=false;
     for(const k of fam.kids) if(k.daily?.date!==t.date) {
       const old=k.daily?.date;
       const before=old?view(k,{date:old,day:new Date(old+'T12:00:00Z').getUTCDay(),time:'23:59'}).apps.filter(a=>a.locked).map(a=>a.id):[];
+      const carry=carryPhotos(k,t.date);
       k.daily={date:t.date,byDevice:{},hits:{},warnings:{},work:{},skip:false};
-      k.rules=k.rules.filter(r=>!r.once||r.once>=t.date);
+      k.rules=k.rules.filter(r=>!r.carry&&(!r.once||r.once>=t.date));
+      // Reset today's usage independently of yesterday's photos still under review.
+      for(const {rule,proofs} of carry){k.rules.push(rule);k.daily.work[rule.id]={proofs}}
       if(before.length)reportUnlocked(fam,k,t,before);
       changed=true;
     }
@@ -87,14 +119,16 @@ const Core = (() => {
       const level=difficulty<=3?'Easy':difficulty<=7?'Medium':'Hard';
       const selected=subjects.filter(s=>r.quiz.subjects.includes(s));
       need(selected.length && Number.isInteger(difficulty)&&difficulty>=1&&difficulty<=10,'Pick a subject and difficulty.');
-      need([3,5,8,10].includes(count)&&[50,60,70,80,90,100].includes(pass),'Choose a test length and passing score.');
+      need(Number.isInteger(count)&&count>=3&&count<=25&&[50,60,70,80,90,100].includes(pass),'Choose a test length and passing score.');
       need(count>=selected.length,'Choose enough questions to cover all selected subjects.');
       quiz={subjects:selected,level,count,pass,difficulty};
     }
     need(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(r.time),'Choose a start time.');
     need(Number.isInteger(r.minutes)&&r.minutes>=0&&r.minutes<=1440,'Choose up to 24 hours of daily use.');
     need(!r.minutes||wide({targets})||targets.some(id=>k.apps.some(a=>a.id===id)),'Usage limits need a measurable app. Set a start time for calls and texts.');
-    return {id:makeId(),name:clean(r.name),targets,days,once,time:r.time,minutes:r.minutes,chores,chorePhotos,quiz,paused:false};
+    need(r.repeatUsage===undefined||typeof r.repeatUsage==='boolean','Choose how often the limit applies.');
+    need(!r.repeatUsage||r.minutes>0,'A repeating limit needs a positive duration.');
+    return {id:makeId(),name:clean(r.name),targets,days,once,time:r.time,minutes:r.minutes,repeatUsage:r.repeatUsage===true,chores,chorePhotos,quiz,paused:false};
   }
   function used(k,id) {
     return Object.values(k.daily.byDevice).reduce((sum,u)=>sum+(u[id]||0),0);
@@ -103,14 +137,34 @@ const Core = (() => {
     const ids=wide(r)?[...k.apps.map(a=>a.id),...(r.targets.includes('all')?['calls','texts']:[])]:r.targets;
     const minutes=ids.reduce((s,id)=>s+used(k,id),0);
     const scheduled=!r.paused&&(r.once?r.once===t.date:r.days.includes(t.day));
-    const reached=minutes>=r.minutes||!!k.daily.hits[r.id];
-    const active=scheduled&&t.time>=r.time&&reached;
-    const early=scheduled&&t.time>=r.time&&!reached&&r.minutes>0&&(minutes>=r.minutes-30||!!k.daily.warnings?.[r.id]);
-    const work=k.daily.work[r.id]||{proofs:{}};
-    const tasks=r.chores.map((title,i)=>({rid:r.id,i,title,type:'chore',photoRequired:r.chorePhotos?.[i]!==false,state:'todo',...work.proofs[i]}));
-    if(r.quiz) tasks.push({rid:r.id,i:-1,title:r.quiz.subjects.join(' + ')+' test',type:'quiz',state:work.passed?'done':'todo',score:work.score});
-    const done=tasks.every(x=>x.state==='done');
-    return {ids,minutes,scheduled,active,early,available:active||early,done,tasks,locked:active&&!done&&!k.daily.skip,rule:r};
+    let round=1;
+    // Advance only after every condition passes. A jump in usage cannot skip unfinished work.
+    if(r.repeatUsage)while(finished(r,k.daily.work[slot(r.id,round)]))round++;
+    const key=slot(r.id,round),limit=r.minutes*round;
+    const warnAt=Math.max(0,limit-30,limit-r.minutes);
+    const work=k.daily.work[key]||{proofs:{}};
+    const tasks=r.chores.map((title,i)=>({rid:r.id,round,i,title,type:'chore',photoRequired:r.chorePhotos?.[i]!==false,state:'todo',...work.proofs[i]}));
+    if(r.quiz)tasks.push({rid:r.id,round,i:-1,title:r.quiz.subjects.join(' + ')+' test',type:'quiz',state:work.passed?'done':'todo',score:work.score});
+    const required=tasks.filter(x=>x.photoRequired);
+    const photoHold=required.some(x=>x.state!=='todo')&&required.some(x=>x.state!=='done');
+    const reached=minutes>=limit||!!k.daily.hits[key];
+    const active=scheduled&&t.time>=r.time&&(reached||photoHold);
+    const early=scheduled&&t.time>=r.time&&!active&&limit>0&&(minutes>=warnAt||!!k.daily.warnings?.[key]);
+    const done=finished(r,work);
+    return {ids,minutes,round,key,limit,warnAt,reached,photoHold,scheduled,active,early,available:active||early,done,tasks,locked:active&&!done&&!k.daily.skip,rule:r};
+  }
+  // A parent can reopen an earlier completion while a later photo is still waiting.
+  function pendingPhotos(k){
+    const photos=[];
+    for(const [key,work] of Object.entries(k.daily.work)){
+      const rule=k.rules.find(r=>belongs(key,r.id));
+      if(!rule)continue;
+      const round=key===rule.id?1:Number(key.slice(rule.id.length+1));
+      for(const [index,proof] of Object.entries(work.proofs)){
+        if(proof.state==='pending')photos.push({...proof,i:Number(index),rid:rule.id,round,title:rule.chores[index],person:k});
+      }
+    }
+    return photos;
   }
   function view(k,t) {
     const entries=k.rules.map(r=>evaluate(k,r,t));
@@ -142,11 +196,11 @@ const Core = (() => {
     if(!k||typeof id!=='string'||!id)return;
     const item=fam.chores?.items.find(x=>x.kid===k.id&&x.state==='done'&&x.photoRequired===false&&x.completionId===id);
     if(item)return {item};
-    for(const rule of k.rules){
-      const work=k.daily.work[rule.id];
-      if(!work)continue;
+    for(const [key,work] of Object.entries(k.daily.work)){
+      const rule=k.rules.find(r=>belongs(key,r.id));
+      if(!rule)continue;
       const i=rule.chores.findIndex((_,i)=>rule.chorePhotos?.[i]===false&&work.proofs[i]?.state==='done'&&work.proofs[i].completionId===id);
-      if(i!==-1)return {rule,i,proof:work.proofs[i]};
+      if(i!==-1)return {rule,i,key,proof:work.proofs[i]};
     }
   }
   function returnCompletion(fam,k,a,t){
@@ -162,9 +216,9 @@ const Core = (() => {
       delete item.completed;delete item.completionId;
     }else{
       need(k.daily.date===t.date,'A new day has started. Check today’s tasks.');
-      k.daily.work[rule.id].proofs[i]={state:'retry',note};
+      k.daily.work[found.key].proofs[i]={state:'retry',note};
       // A returned early completion becomes due now. Explicit passes and pauses still win.
-      if(rule.minutes)k.daily.hits[rule.id]=true;
+      if(rule.minutes)k.daily.hits[found.key]=true;
     }
     const alert=fam.alerts?.find(n=>n.type==='completion'&&n.completionId===a.completionId&&n.kid===k.id);
     if(alert){alert.read=true;alert.returned=true;}
@@ -233,18 +287,21 @@ const Core = (() => {
         const next=rule(k,a.rule,t);
         if(r) {
           k.rules.splice(k.rules.indexOf(r),1,next);
-          delete k.daily.work[r.id]; delete k.daily.hits[r.id];
+          clearRule(k,r.id);
         } else k.rules.unshift(next);
         return {rid:next.id};
       }
       case 'toggle': need(r); r.paused=!r.paused; return;
-      case 'remove': need(r); k.rules.splice(k.rules.indexOf(r),1);delete k.daily.work[r.id];delete k.daily.hits[r.id];return;
+      case 'remove': need(r); k.rules.splice(k.rules.indexOf(r),1);clearRule(k,r.id);return;
       case 'review': {
-        const proof=k.daily.work[a.rid]?.proofs[a.i];
-        need(proof?.state==='pending'&&proof.id===a.proof,'That submission has already changed.');
+        need(r&&Number.isInteger(a.i)&&Number.isInteger(a.round??1)&&(a.round??1)>=1&&typeof a.approve==='boolean'&&typeof a.proof==='string','Choose a photo and a decision.');
+        const key=slot(r.id,a.round??1),work=k.daily.work[key];
+        const proof=work?.proofs[a.i];
+        need(proof?.state==='pending'&&proof.id===a.proof&&!!proof.photo,'That submission has already changed.');
         proof.state=a.approve?'done':'retry';
         proof.note=a.approve?'':String(a.note||'').trim().slice(0,120);
         delete proof.photo;
+        if(r.carry&&finished(r,work)){k.rules.splice(k.rules.indexOf(r),1);clearRule(k,r.id)}
         return;
       }
     }
@@ -255,12 +312,15 @@ const Core = (() => {
         const val=a.totals?.[app.id];
         if(Number.isFinite(val)&&val>=0&&val<=1440) totals[app.id]=Math.max(val,totals[app.id]||0);
       }
-      for(const id of a.hits||[]) if(k.rules.some(x=>x.id===id&&x.minutes)) k.daily.hits[id]=true;
-      for(const id of a.warnings||[]) if(k.rules.some(x=>x.id===id&&x.minutes)) (k.daily.warnings??={})[id]=true;
+      const keys=new Set(k.rules.filter(x=>x.minutes).map(x=>evaluate(k,x,t).key));
+      for(const id of a.hits||[])if(keys.has(id))k.daily.hits[id]=true;
+      for(const id of a.warnings||[])if(keys.has(id))(k.daily.warnings??={})[id]=true;
       return;
     }
-    need(r&&evaluate(k,r,t).available,'This task is no longer active.');
-    const w=k.daily.work[r.id]??={proofs:{}};
+    const entry=r&&evaluate(k,r,t);
+    need(entry?.available,'This task is no longer active.');
+    need(!r.repeatUsage||a.round===entry.round,'This usage interval has changed. Reopen the current task.');
+    const w=k.daily.work[entry.key]??={proofs:{}};
     if(a.op==='submit'||a.op==='complete') {
       need(Number.isInteger(a.i)&&!!r.chores[a.i]&&!['done','pending'].includes(w.proofs[a.i]?.state),'This chore was already submitted.');
       if(a.op==='complete'){
@@ -269,7 +329,7 @@ const Core = (() => {
       }
       need(r.chorePhotos?.[a.i]!==false,'This chore does not need a photo. Reopen it to mark it done.');
       need(typeof a.photo==='string' && a.photo.length<495000 && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(a.photo),'Choose a smaller photo.');
-      w.proofs[a.i]={state:'pending',photo:a.photo,at:t.time,id:makeId()};return;
+      w.proofs[a.i]={state:'pending',photo:a.photo,at:t.time,sentOn:t.date,id:makeId()};return;
     }
     need(r.quiz&&!w.passed,'This test is already complete.');
     if(a.op==='start') {
@@ -298,12 +358,12 @@ const Core = (() => {
       if(a.op==='grade')push(fam,k,t,'test',k.name+(result.passed?' passed ':' finished ')+rule.quiz.subjects.join(' + ')+' · '+result.score+'/'+result.total+'.');
       if(before.length)reportUnlocked(fam,k,t,before);
       if(a.op==='complete'){
-        const {completionId}=k.daily.work[rule.id].proofs[a.i];
+        const {completionId}=k.daily.work[slot(rule.id,rule.repeatUsage?a.round:1)].proofs[a.i];
         push(fam,k,t,'completion',k.name+' marked “'+rule.chores[a.i]+'” done without a photo.',{completionId});
       }
     }
     return result;
   }
-  return {clock,roll,rule,view,evaluate,used,scope,apply,kid,subjects,allDays,weekdays,makeId,need,clean,levelOf,gradeOf,comm,wide,channels,defaults,discover,push,findCompletion};
+  return {clock,roll,rule,view,evaluate,used,scope,apply,kid,subjects,allDays,weekdays,makeId,need,clean,levelOf,gradeOf,comm,wide,channels,defaults,discover,push,findCompletion,pendingPhotos};
 })();
 if(typeof module!=='undefined') module.exports=Core;

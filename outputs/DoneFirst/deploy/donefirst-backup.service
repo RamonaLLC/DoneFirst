@@ -1,0 +1,16 @@
+[Unit]
+Description=DoneFirst verified SQLite backup
+[Service]
+Type=oneshot
+User=donefirst
+Group=donefirst
+EnvironmentFile=/etc/donefirst/server.env
+Environment=DONEFIRST_BACKUP_DIR=/var/lib/donefirst-backups
+Environment=DONEFIRST_BACKUP_RETENTION_DAYS=30
+ExecStart=/usr/local/bin/node /opt/donefirst/scripts/backup-database.mjs
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/donefirst-backups
+UMask=0077

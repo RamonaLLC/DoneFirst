@@ -11,10 +11,19 @@ function render(){
     const row=family.chores?.items.find(x=>x.id===id);
     if(!row||row.state!==state||(row.proof||'')!==proof||mode!==String(row.photoRequired!==false)){photoData='';closeSheet();if(!working)notify('This chore has changed. Check the updated list.')}
   }
+  if(isParent()&&!family.kids.length){
+    k=null;v=null;pending=[];root.innerHTML=`<main class="wrap pad gap">${brand}<div class="panel pad gap"><h1>No child profiles</h1><p>Only a parent or legal guardian can add a child. ${releaseMode?'Obtain a separate verified consent code for each child.':''}</p>${btn('addKid','Add a child','Plus')}${btn('account:code','Get recovery code','ShieldCheck','secondary')}${btn('logout','Sign out','LogOut','secondary')}${link('account:erase','Delete family account','Trash2')}${privacyLinks()}</div></main>`;return;
+  }
   queueMicrotask(popNotes);
   k=family.kids.find(x=>x.id===kidId)||family.kids[0];kidId=k.id;v=Core.view(k,t);
   const parent=isParent();
-  pending=family.kids.flatMap(person=>Core.view(person,t).tasks.filter(x=>x.state==='pending').map(task=>({...task,person})));
+  pending=parent?family.kids.flatMap(Core.pendingPhotos):[];
+  if(panel==='review'&&!pending.some(x=>x.id===modal.dataset.proof)){
+    closeSheet();if(!working)notify('This photo has already been reviewed.');
+  }
+  if(panel==='due'&&!v.entries.some(e=>e.key===modal.dataset.slot&&e.available&&!e.done)){
+    closeSheet();
+  }
   if(['menu','chores','family'].includes(page)){
     hub();announce();
     if(window.daykeyPendingLimit&&!parent&&v.entries.some(e=>e.available&&e.rule.id===window.daykeyPendingLimit)){const rid=window.daykeyPendingLimit;delete window.daykeyPendingLimit;openDue(rid);}
@@ -67,7 +76,7 @@ function appList(){
   <div class="list">${apps.map(a=>{
     const active=a.rules.filter(e=>e.locked);
     const upcoming=a.rules.find(e=>e.scheduled&&!e.active);
-    const text=k.daily.skip?'Day pass active':a.review==='denied'?'Blocked by parent · Approval required':a.held?'Waiting for parent approval':active.length?active.map(e=>e.rule.name).join(' · '):upcoming?upcoming.rule.minutes?duration(upcoming.minutes)+' / '+duration(upcoming.rule.minutes)+' used':'Starts at '+formatTime(upcoming.rule.time):a.rules.some(e=>e.active)?'All tasks complete':a.rules.length?'No active rules':'No restrictions';
+    const text=k.daily.skip?'Day pass active':a.review==='denied'?'Blocked by parent · Approval required':a.held?'Waiting for parent approval':active.length?active.map(e=>e.rule.name).join(' · '):upcoming?upcoming.rule.minutes?duration(upcoming.minutes)+' / '+duration(upcoming.limit)+' used':'Starts at '+formatTime(upcoming.rule.time):a.rules.some(e=>e.active)?'All tasks complete':a.rules.length?'No active rules':'No restrictions';
     return `<button class="line" data-do="app:${a.id}">${appIcon(a)}<div class="text"><b>${esc(a.name)}</b><small>${esc(text)}</small></div><div class="tail">${badge(a)}${icon('ChevronRight',17,'arrow')}</div></button>`;
   }).join('')||empty('Grid2x2',filter==='all'?'No apps yet':'No matching apps',filter==='all'?'Add apps to start assigning tasks.':'Try another filter.',filter!=='all'?link('filter:all','Show all apps'):isParent()?btn('addApp','Add an app','Plus'):'')}</div></section>`;
 }
@@ -76,7 +85,7 @@ function taskRow(task){
   const r=k.rules.find(r=>r.id===rid),isTest=type==='quiz',ico=isTest?(r.quiz.subjects.length>1?'BookOpen':({Math:'Calculator',Science:'FlaskConical',Reading:'BookOpen',Geography:'Globe'})[r.quiz.subjects]):/bed/i.test(title)?'BedDouble':/feed|walk/i.test(title)?'PawPrint':/toy/i.test(title)?'Shapes':'ClipboardCheck';
   const sym={done:'CircleCheck',pending:'Clock3',todo:'Circle',retry:'RotateCcw'}[state];
   const desc=state==='pending'?'Waiting for approval':state==='done'?task.photoRequired===false?'Done without a photo':'Completed':state==='retry'?'Sent back':task.early?'Available early':isTest?'Level '+Core.levelOf(r.quiz)+' · '+r.quiz.count+' questions':appNames(r);
-  return `<button class="line taskLine ${state==='done'?'complete':'incomplete'}" data-do="task:${rid}:${i}">${tile(ico,isTest?'violet':i%2?'mint':'yellow')}<div class="text"><b>${esc(title)}</b><small>${esc(desc)}${!isTest&&['todo','retry'].includes(state)?task.photoRequired?' · Photo required':' · No photo needed':''}</small></div>${!isParent()&&['retry','todo'].includes(state)?pill('Start','ArrowRight','orange'):icon(sym,21,'status '+state)}</button>`;
+  return `<button class="line taskLine ${state==='done'?'complete':'incomplete'}" data-do="task:${rid}:${i}:${task.round}">${tile(ico,isTest?'violet':i%2?'mint':'yellow')}<div class="text"><b>${esc(title)}</b><small>${r.repeatUsage?'Interval '+task.round+' · ':''}${esc(desc)}${!isTest&&['todo','retry'].includes(state)?task.photoRequired?' · Photo required':' · No photo needed':''}</small></div>${!isParent()&&['retry','todo'].includes(state)?pill('Start','ArrowRight','orange'):icon(sym,21,'status '+state)}</button>`;
 }
 function taskList(){
  return `<section class="panel ${isParent()?'':'second'}">${head('Today’s tasks',pill(v.done+' / '+v.tasks.length,'',v.done===v.tasks.length?'green':'orange'))}<div class="list compact">${v.tasks.map(taskRow).join('')||empty('PartyPopper','Nothing due right now','Tasks appear when a rule starts.')}</div></section>`;

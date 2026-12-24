@@ -152,3 +152,39 @@ test('linked devices sync no-photo completion and unlock only the intended rule'
  await f.edit('returnCompletion',{completionId:access.completionId},400);
  a(!(await policy()).rules[0].locked);
 });
+
+test('managed policy holds every linked app through rejection, restart and separate recurring photo reviews',async ctx=>{
+ const f=await fixture(ctx),device=await f.kid('agent');
+ const policy=(body={})=>f.agent('policy',body,200,device.secret);
+ const apps=[];
+ for(const name of ['One','Two']){
+   apps.push((await f.edit('addApp',{name,pkg:'org.example.'+name,style:'game'})).app);
+ }
+ const {rid}=await f.edit('save',{rule:{name:'Clean up',targets:apps,days:require('../core').allDays,chores:['Dishes'],minutes:180,time:'00:00',repeatUsage:true}});
+ const status=async (minutes,extra={})=>(await policy({date:'2026-12-19',totals:{[apps[0]]:minutes},...extra})).rules[0];
+ const submit=async round=>{
+   await f.act('submit',{rid,round,i:0,photo});
+   const data=(await f.parent('state')).family.kids[0];
+   return require('../core').view(data,{date:'2026-12-19',day:6,time:'17:00'}).tasks[0].id;
+ };
+ a(!(await status(149)).early);a((await status(150)).early);
+ const id=await submit(1);
+ const held=await status(150);a(held.photoHold&&held.locked&&!held.done);a.deepEqual(held.targets,apps);
+ await f.restart();
+ await f.act('review',{rid,round:1,i:0,proof:id,approve:true},400);
+ await f.edit('review',{rid,round:1,i:0,proof:id,approve:'false'},400);
+ await f.edit('review',{rid,round:1,i:0,proof:id,approve:false});
+ a((await status(180)).locked);
+ const again=await submit(1);
+ await f.edit('review',{rid,round:1,i:0,proof:id,approve:true},400);
+ a((await status(180)).locked);
+ await f.edit('review',{rid,round:1,i:0,proof:again,approve:true});
+ const next=await status(180,{hits:[rid],warnings:[rid]});
+ a.equal(next.minutes,360);a.equal(next.interval,180);a(!next.locked&&!next.early&&!next.hit);
+ a((await status(330)).early);a((await status(360)).locked);
+ const second=await submit(2);
+ await f.edit('review',{rid,round:1,i:0,proof:again,approve:true},400);
+ a((await status(360)).locked);
+ await f.edit('review',{rid,round:2,i:0,proof:second,approve:true});
+ a(!(await status(360)).locked);a((await status(540)).locked);
+});

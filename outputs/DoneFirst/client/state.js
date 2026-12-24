@@ -2,6 +2,8 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const root=$('#app'),modal=$('#sheet'),demo=location.protocol==='file:'||location.pathname==='/preview';
 const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',key='daykey.preview.3';
+const releaseMode=!demo&&document.body.dataset.release==='true';
+const privacyLinks=()=>releaseMode?'<div class="row wrapline"><a class="link" href="/privacy">Privacy notice</a><a class="link" href="/terms">Terms of service</a>'+(who?.role==='child'?'':'<a class="link" href="/parent-consent">Parent consent</a><a class="link" href="/delete-account">Delete account and data</a>')+'</div>':'';
 let family,who,t,k,v,devices=[],email='',revision=0,kidId='',page='menu',panel='',pending=[],demoStore,offset=0,filter='all',noticeTimer,offline=false,bridgeReady=false,working=false;
 const formatTime=s=>{const [h,m]=s.split(':');return (+h%12||12)+':'+m+(+h>=12?' PM':' AM')};
 const duration=m=>m<60?m+' min':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'');
@@ -33,7 +35,7 @@ modal.addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
 function freshDemo(){
   const m=Core.kid('Mia'),n=Core.kid('Noah',1),f={zone,kids:[m,n]},now=Core.clock(zone);
   Core.roll(f,now);
-  const apps=[['Roblox','blocks'],['YouTube','play'],['Minecraft','pixel'],['Spotify','sound'],['Puzzle Pop','game'],['Chrome','browser']];
+  const apps=[['Puzzle Game','game'],['Video Player','art'],['Builder Game','game'],['Music Player','music'],['Brain Teasers','book'],['Web Browser','browser']];
   const test=(subject,level='Easy')=>({subjects:[subject],count:5,pass:80,level});
   for(const person of f.kids){
     person.apps=apps.map(([name,style],i)=>({id:'app'+i,name,style}));
@@ -64,7 +66,7 @@ function syncDemo(){
   t=Core.clock(family.zone,Date.now()+offset);who={role:demoStore.role,kid:kidId,device:'demo'};
   Core.roll(family,t);
   for(const p of family.kids)if(!p.version2){
-    if(!p.apps.some(a=>a.name==='Chrome'))p.apps.push({id:'browser',name:'Chrome',style:'browser'});
+    if(!p.apps.some(a=>a.style==='browser'))p.apps.push({id:'browser',name:'Web Browser',style:'browser'});
     if(p===family.kids[0]&&!p.apps.some(a=>a.pkg===examples[0].pkg))simulateInstall(p,family,t);
     p.version2=true;
   }
@@ -105,7 +107,7 @@ async function refresh(force=false){
     try{nativeCall('connect',await api('agent'))}catch{bridgeReady=false}
   }
 }
-async function act(data,person=k.id){
+async function act(data,person=k?.id||''){
   data={date:t.date,kid:person,...data};
   if(demo){
     const current=Core.clock(family.zone,Date.now()+offset);
@@ -117,15 +119,17 @@ async function act(data,person=k.id){
   const result=await api('act',data);await refresh(true);return result;
 }
 function login(kind='signin'){
+  const deletion=location.pathname==='/delete-account';
+  if(deletion)kind='signin';
   const signup=kind==='signup',child=kind==='child';
   root.innerHTML=`<div class="auth"><div class="authcard"><div class="hero">${brand}${landscape}</div><div class="pad gap">
   <h1>${signup?'Start a family':child?'Set up a child device':'Welcome back'}</h1>
-  <p class="sub">${signup?'Create one parent account for your family. You can add more children in Family Management.':child?'Sign in as the parent, then choose which child uses this device.':'Use your parent account on every device.'}</p>
-  ${signup?'':`<div class="tabbar"><button data-do="signin" class="${child?'':'on'}">Parent dashboard</button><button data-do="child" class="${child?'on':''}">Child device</button></div>`}
-  ${form('login',credentials(signup)+(signup&&document.body.dataset.invite?input('Testing invitation','invite','Invite code',160,'','type="password" required autocomplete="off"'):'')+(signup?input('First child’s nickname','name','First name',26,'','required')+`<p class="sub">Daily reset at midnight in ${esc(zone.replaceAll('_',' '))}.</p>`:'')+input('Device name','device','Name this device',42,deviceName(),'required')+`<input type="hidden" name="mode" value="${kind}">`+submit(signup?'Create parent account':child?'Choose child':'Sign in','ArrowRight'))}
-  ${signup?link('signin','Already have an account? Sign in'):link('signup','Create a parent account')}
+  <p class="sub">${deletion?'Sign in as the parent to request permanent account and associated data deletion.':signup?'Create one parent account for your family. You can add more children in Family Management.':child?'Sign in as the parent, then choose which child uses this device.':'Use your parent account on every device.'}</p>
+  ${signup||deletion?'':`<div class="tabbar"><button data-do="signin" class="${child?'':'on'}">Parent dashboard</button><button data-do="child" class="${child?'on':''}">Child device</button></div>`}
+  ${form('login',credentials(signup)+(signup&&document.body.dataset.invite?input('Testing invitation','invite','Invite code',160,'','type="password" required autocomplete="off"'):'')+ (signup?(releaseMode?'<p class="hint">Only a legal parent or guardian may create an account. Obtain a verified consent code first. Do not enter any child information until verified.</p>'+input('Verified parent consent code','consentCode','One-use code',48,'','required type="password" autocomplete="off"')+choice('guardian','yes','I am the parent or legal guardian of this child.',false):input('First child’s nickname','name','Nickname',26,'','required'))+`<p class="sub">Daily reset at midnight in ${esc(zone.replaceAll('_',' '))}.</p>`:'')+input('Device name','device','Name this device',42,deviceName(),'required')+`<input type="hidden" name="mode" value="${kind}">`+submit(signup?'Create parent account':child?'Choose child':'Sign in','ArrowRight'))}
+  ${deletion?'':signup?link('signin','Already have an account? Sign in'):link('signup','Create a parent account')}
   ${!child&&!signup?link('recover','Use a recovery code'):''}
   ${location.pathname==='/delete-account'?'<p class="hint">Sign in as a parent to request permanent family account deletion. You will confirm before anything is removed.</p>':''}
-  ${!native()?link('preview','Explore the sample family','Eye'):''}</div></div></div>`;
+  ${!native()&&!releaseMode?link('preview','Explore the sample family','Eye'):''}${privacyLinks()}</div></div></div>`;
 }
 function credentials(signup=false){return input('Parent email','email','you@example.com',200,'','required type="email" autocomplete="username"')+input('Parent password','password','At least 10 characters',160,'',`type="password" minlength="10" required autocomplete="${signup?'new':'current'}-password"`)}

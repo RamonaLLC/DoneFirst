@@ -16,3 +16,11 @@ node_modules/
 .gradle/
 .idea/
 local.properties
+# Keep new binaries and transient release artifacts out of source
+*.aab
+*.apk
+*.db*
+**/build/
+**/beta/dist/
+!*.env.example
+!**/*.env.example

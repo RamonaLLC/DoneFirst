@@ -13,7 +13,7 @@ function settings(section=''){
  ${portraitControls(k)}
  ${suggestionPanel()}
  ${form('settingsForm',`
- <section class="tight"><h3>Learning profile</h3><div class="pair">${select('age','Age',Array.from({length:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
+ <section class="tight"><h3>Learning profile</h3><div class="pair">${select('age','Age',Array.from({length:releaseMode?14:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
  <p id="gradeInfo" class="sub">${learningText(age,k.grade)}</p>
  <small>Question sets rotate daily. ${demo?'The preview uses a saved copy of public data.':'The service checks public data every 14 days.'} World Bank and USGS data from ${new Date(factsDate).toLocaleDateString()}.</small></section>
  <section class="gap" id="emergencySection"><div class="row">${icon('Phone',18)}<h3>Emergency numbers</h3></div>
@@ -26,7 +26,7 @@ function settings(section=''){
  ${Object.entries(notificationKinds).map(([id,label])=>switchRow(id,label,family.prefs?.[id]!==false)).join('')}
  ${!demo&&native()?btn('alertsOn','Allow device notifications','Bell','secondary'):''}</section>
  ${submit('Save settings')}`)}
- ${preview||btn('account:code','Get a recovery code','ShieldCheck','secondary')+btn('logout','Sign out','LogOut','secondary')+link('account:erase','Delete family account','Trash2')}</div>`);
+ ${preview||btn('account:code','Get a recovery code','ShieldCheck','secondary')+btn('logout','Sign out','LogOut','secondary')+(releaseMode?link('eraseChild:'+k.id,'Delete this child profile','Trash2'):'')+link('account:erase','Delete family account','Trash2')+privacyLinks()}</div>`);
  bindSuggestionPanel();
  if(section)$('#'+section)?.scrollIntoView({block:'start'});
 }
@@ -122,15 +122,19 @@ function simulateInstall(p=k,f=family,now=t){
  const item=examples.find(e=>!p.apps.some(x=>x.pkg===e.pkg));
  if(item)Core.discover(f,p,now,[item],[]);
 }
-function remaining(e){return Math.min(30,Math.max(0,e.rule.minutes-e.minutes));}
+function remaining(e){return Math.min(30,Math.max(0,e.limit-e.minutes));}
 function timeBanner(e){
- const msg=e.early?remaining(e)+' min of use left':'Time limit reached';
- return `<button class="banner ${e.early?'':'stop'}" data-do="due:${e.rule.id}">${icon(e.early?'AlarmClock':'LockKeyhole',22)}<span class="flex"><b>${msg} · ${esc(appNames(e.rule))}</b><small>${e.early?'Finish early to keep using the app.':'Complete the required tasks to continue.'}</small></span>${icon('ChevronRight',17)}</button>`;
+ const msg=e.photoHold?'Photo approval required':e.early?remaining(e)+' min of use left':'Time limit reached';
+ return `<button class="banner ${e.early?'':'stop'}" data-do="due:${e.rule.id}">${icon(e.early?'AlarmClock':'LockKeyhole',22)}<span class="flex"><b>${msg} · ${esc(appNames(e.rule))}</b><small>${e.rule.repeatUsage?'Interval '+e.round+' · ':''}${e.photoHold?'Linked apps stay blocked until approval.':e.early?'Finish early to keep using the app.':'Complete the required tasks to continue.'}</small></span>${icon('ChevronRight',17)}</button>`;
 }
 function openDue(rid){
  const e=v.entries.find(e=>e.rule.id===rid);
  if(!e?.available||k.daily.skip||e.done){closeSheet();return notify('This limit is no longer due.');}
- sheet('due',e.early?'Finish early':'Time limit reached',`<div class="gap"><h3>${esc(appNames(e.rule))}</h3><p class="hint ${e.early?'':'warn'}">${e.early?remaining(e)+' minutes of use left. Complete the tasks now to avoid this block. Photos still need approval.':'You reached your '+duration(e.rule.minutes)+' limit. Finish these tasks to keep going.'}</p><div>${e.tasks.map(taskRow).join('')}</div>${btn('close',e.early?'Remind me at the limit':'Back to my day','Clock3','secondary')}</div>`);
+ const message=e.photoHold?'Linked apps stay blocked while a parent reviews a photo. If it is sent back, submit a new one.':
+    e.early?remaining(e)+' minutes of use left. Finish early to avoid the limit. Sending a photo locks the apps during review.':
+    'You reached '+duration(e.limit)+' of use. Finish these tasks to keep going.';
+ sheet('due',e.photoHold?'Photo approval required':e.early?'Finish early':'Time limit reached',`<div class="gap"><h3>${esc(appNames(e.rule))}</h3>${e.rule.repeatUsage?pill('Interval '+e.round,'Clock3'):''}<p class="hint ${e.early?'':'warn'}">${message}</p><div>${e.tasks.map(taskRow).join('')}</div>${btn('close',e.early?'Remind me at the limit':'Back to my day','Clock3','secondary')}</div>`);
+ modal.dataset.slot=e.key;
 }
 function announce(){
  if(isParent()){
@@ -150,9 +154,9 @@ function announce(){
     return;
  }
  const alerts=timeAlerts();
- const flagged=alerts.find(e=>e.locked&&!shown.has(t.date+e.rule.id));
+ const flagged=alerts.find(e=>e.locked&&!shown.has(t.date+e.key));
  if(flagged&&(!panel||panel.startsWith('app:'))){
-    shown.add(t.date+flagged.rule.id);openDue(flagged.rule.id);
+    shown.add(t.date+flagged.key);openDue(flagged.rule.id);
  }
 }
 let lastAlert='',factsDate=questions.asOf;

@@ -1,8 +1,19 @@
-# DoneFirst 0.8
+# DoneFirst 0.10 — Google Play release candidate
 
 [Android setup](ANDROID.md) · [Wi-Fi connection](WIFI.md) · [Developer guide](BUILD.md)
 
 DoneFirst helps families manage app access and household chores. Use **App Access** to set rules for selected apps, **Chores** to assign household tasks, and **Family Management** to update child profiles and devices.
+
+## Release preparation in 0.10
+
+The original 0.9 local beta remains separate. This candidate adds verified parent consent, data minimization, metadata stripping/retention, per-child erasure, public privacy and terms, explicit visible monitoring, and guarded Android App Bundle packaging. See [Play release readiness](PLAY_STORE_READINESS.md) and [Google Cloud handoff](GOOGLE_CLOUD_HANDOFF.md). Do not deploy with demo or test provider data. Physical managed-device testing and live k-ID/hosting configuration are still required.
+
+## New in 0.9
+
+- Configure 3 to 25 questions per quiz. Retries and later intervals use fresh questions.
+- From an app's details, choose **Set usage limit**. Set hours and minutes, select the required test or chores, and choose repeat after every interval. Each interval requires a new completion, including several intervals in one day.
+- Photo-required app access stays blocked during review and after rejection, including across midnight until the parent approves the outstanding proof. Other active requirements still apply. A parent day pass or paused rule intentionally takes precedence.
+- Real app suspension requires the authorized managed-device setup; these checks do not verify enforcement on a physical phone.
 
 ## New in 0.8
 

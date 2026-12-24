@@ -1,0 +1,23 @@
+[Unit]
+Description=DoneFirst family service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=donefirst
+Group=donefirst
+WorkingDirectory=/opt/donefirst
+EnvironmentFile=/etc/donefirst/server.env
+ExecStart=/usr/local/bin/node /opt/donefirst/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/donefirst
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

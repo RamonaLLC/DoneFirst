@@ -1,0 +1,722 @@
+[
+  {
+    "path": ".gitignore",
+    "bytes": 217,
+    "sha256": "eb99a872b03449710a923b3c779c0570661060e2d1458d69f04e1a18d3a64fdd",
+    "gitBlob": "3ef5535f353375ab74d9733c0870444d98c66bb5"
+  },
+  {
+    "path": "Android Beta.ps1",
+    "bytes": 2019,
+    "sha256": "4b287eb37d60e1d014404aeb489f7359b7c05fbefd0897bc9a84d414ef7f6102",
+    "gitBlob": "7d8a19b17a9cbdcc7ab28a8dd43d0a417cce415a"
+  },
+  {
+    "path": "ANDROID.md",
+    "bytes": 4984,
+    "sha256": "706c8e7ca6ad35c667df2762053768a4785124d6a6cf5f4b67dd0a46e5bd7183",
+    "gitBlob": "3614099e1a7e51679aea652da0207667bab18d8f"
+  },
+  {
+    "path": "apns.js",
+    "bytes": 2048,
+    "sha256": "f586f0f60261aa05c8126e31c458143988008b6ad3adbe1887a566fc23943188",
+    "gitBlob": "571894455ed0b6cf7beb3ce258ef6b6d274b167c"
+  },
+  {
+    "path": "BETA.md",
+    "bytes": 6314,
+    "sha256": "74d335e2ef097f1f35e22d859e8704b9ac79334cc8be89dab3ab16ca95f0637c",
+    "gitBlob": "4e27769eedd95c9d679c49ea38006bf2a26a9c45"
+  },
+  {
+    "path": "beta/build.mjs",
+    "bytes": 10200,
+    "sha256": "920aafe73fa1035834cdf6b9c46838b357523ed8fe2ea3134c5f7cb04ade7173",
+    "gitBlob": "6d371908f44f94b1200d2a1bccbbfdbc19c5f71e"
+  },
+  {
+    "path": "beta/check.mjs",
+    "bytes": 8535,
+    "sha256": "1a42bd2d0df666d6f2403c622e8d2b762df79f84b9fbcf36e6b82c044b3f1850",
+    "gitBlob": "95d18f323d1ba2c3792dfa0ccab1421e4eb64267"
+  },
+  {
+    "path": "beta/DoneFirst-Beta-QR.png",
+    "bytes": 4011,
+    "sha256": "3e1138bed9c70990c4c3366b519881d073d540316ff26f15f7052f8974cfe766",
+    "gitBlob": "6cb7e890be47b8edd304dc523d86f07719659a9e"
+  },
+  {
+    "path": "beta/worker.mjs",
+    "bytes": 11501,
+    "sha256": "992a5c0f81251c8db0d291c33667c25e4ff2b04bdd59927bfecdb45325fc3e8e",
+    "gitBlob": "2591e77f6ef3407a3dce2b520c86f5734c61bd17"
+  },
+  {
+    "path": "build.js",
+    "bytes": 1091,
+    "sha256": "449bfd0f0c9f57aed6380635176f3b4bddb253571c988fe0e64926be25e0d2d8",
+    "gitBlob": "56df2165e3eea4dd6a5b1c0a290945e665cfff28"
+  },
+  {
+    "path": "BUILD.md",
+    "bytes": 19341,
+    "sha256": "d69b45cb1bdfeebf0ae2f42ab6b814832bb1db3dab8d6c557605cb952f1d6732",
+    "gitBlob": "f5f0ec310b00833087e234ae1a7c494c1d224c79"
+  },
+  {
+    "path": "chores.js",
+    "bytes": 8768,
+    "sha256": "af98f3352595f00c1ac0e00f49330bc1f61044cf97fd58fb7dc6dbf8ce37006f",
+    "gitBlob": "0aef790b4ffeb1ec5ac463c83d2acc0eadd9db55"
+  },
+  {
+    "path": "client/account.js",
+    "bytes": 3037,
+    "sha256": "cef5e1fcb6f01c56989250ae0db9b760594ed55876f8ffbec766bc5e64f92fac",
+    "gitBlob": "64aaccc81a9dd6689ed7ab531ebe91b3ebd75d15"
+  },
+  {
+    "path": "client/additions.css",
+    "bytes": 3344,
+    "sha256": "f261e1386e90705fd6fa587dbde0b0b2a941e9d44d699b7feccf2d678cfabf84",
+    "gitBlob": "249de44ce12462e004f8b1281f58820db2c76026"
+  },
+  {
+    "path": "client/art.js",
+    "bytes": 6701,
+    "sha256": "1ba02e8a79ec10c08a69cfea58ae8e153f6c8f215b0de701b8ffce8687e181fc",
+    "gitBlob": "d67513943187eeabb23360a722759f07404185ca"
+  },
+  {
+    "path": "client/chores.css",
+    "bytes": 5066,
+    "sha256": "e94e2940c228584d84489fac1b706029ff08945a7b4f6e6a035ddd1d8f10330e",
+    "gitBlob": "217394ce2cc9b12958240579b59c972b852e570f"
+  },
+  {
+    "path": "client/chores.js",
+    "bytes": 8969,
+    "sha256": "cd6f389e5a59d29c7f3ec0e9f7adfb54ce32879e0e008ddc2fc6b9d9e9f37388",
+    "gitBlob": "5090f3ca0496054b06d91f03c51f993a67cd9aab"
+  },
+  {
+    "path": "client/dashboard.js",
+    "bytes": 10352,
+    "sha256": "e937c6c02931165bd2b5803a8419e059b66378f6cfed17faf07e66bb9a49b3ef",
+    "gitBlob": "bc42c805daecc677f19c7219759172e056f268e5"
+  },
+  {
+    "path": "client/editor.js",
+    "bytes": 10816,
+    "sha256": "899e5a1d578bdccaf06304b4f508e150f27be481c33bd93c1eb92e511aa6ace1",
+    "gitBlob": "114248ee78c3dddd0bbb8dfcc50947bd817ba723"
+  },
+  {
+    "path": "client/events.js",
+    "bytes": 15639,
+    "sha256": "76dabc6413392c2938dca3fb3fe8f56634a0b88cb84f53de57d9623c3474213d",
+    "gitBlob": "516578b01e98c04e81b57f7e2e5861db56157c62"
+  },
+  {
+    "path": "client/family.js",
+    "bytes": 14973,
+    "sha256": "599a3e98859c6f0f5c95ee8690d2cc23bb43e288a224951a2a800e28557ca34c",
+    "gitBlob": "468866866e08afeb95d6c917567631645e20ba45"
+  },
+  {
+    "path": "client/icon-180.png",
+    "bytes": 4431,
+    "sha256": "1347bd7d0442f79f28691d08d47a5a4ecec188fe4cacadb0fe4886ad80dda4d4",
+    "gitBlob": "e674f8806a5791c821e77857ecaca75f40faba32"
+  },
+  {
+    "path": "client/icon-192.png",
+    "bytes": 4697,
+    "sha256": "97c56f41d3330bcbac947dd2b9487785945f5a132aafa9f97d0d015526dfd1c8",
+    "gitBlob": "93452ec2b0506dfaba666c7bb832474e9093f9c7"
+  },
+  {
+    "path": "client/icon-512.png",
+    "bytes": 15582,
+    "sha256": "01eeced47d503aa338bf9716454eadec5336c0275812b0de80d6b4e74b3a446e",
+    "gitBlob": "3a73550c081878062b5efb41c8d1b8200e5e070b"
+  },
+  {
+    "path": "client/icons.js",
+    "bytes": 31884,
+    "sha256": "dcddded1eee024a3641f678cc632ef8a88e6257f807cd7570fe430880ceb6486",
+    "gitBlob": "acea8525b34cbb58a7e77131e0693800abb178b7"
+  },
+  {
+    "path": "client/key.svg",
+    "bytes": 400,
+    "sha256": "60d7bc5244a8959f2e9022dde866960a3e4361b24ff59363435346b7b80278b3",
+    "gitBlob": "5b5f0018395bbbf2e796b32a148b91ebe8acd80e"
+  },
+  {
+    "path": "client/notes.js",
+    "bytes": 4336,
+    "sha256": "5d9a345dc1fcc67fd388884cb14a9ab5c08c2d6f998d96b802b4b7ed57d0f755",
+    "gitBlob": "fa289b1f0545c2e09666816dd9a9de7373b9239e"
+  },
+  {
+    "path": "client/pages.js",
+    "bytes": 5352,
+    "sha256": "7c8ef3b5518c75935415e40fad68bba1990becb8e979d0ed71f95fece9e97c3c",
+    "gitBlob": "c0cc0167bcc62f65c847fd063af5a23ea634754b"
+  },
+  {
+    "path": "client/planner.js",
+    "bytes": 10112,
+    "sha256": "66522703533745273949dfd45c530287f6f292aab40fd02583b784fa6ef10639",
+    "gitBlob": "ace95f931c1489aedd54ddfa349eb1e2ac78506c"
+  },
+  {
+    "path": "client/state.js",
+    "bytes": 10668,
+    "sha256": "7978b6dd811faa2139582bd876fe01d4325f08fb3b7d13aee600ea6ebb451427",
+    "gitBlob": "13ed2f4d1426371de4420a4513f6bcfa749153f0"
+  },
+  {
+    "path": "client/style.css",
+    "bytes": 15131,
+    "sha256": "4fb93ab005a6f6acc7a478eaedcbd8245b0437323fb39e7430dfe72fc217a87d",
+    "gitBlob": "b0d6160065f0c597b1b9e9acca2c04b223177c80"
+  },
+  {
+    "path": "client/tasks.js",
+    "bytes": 6485,
+    "sha256": "02fe077fe172c1718272ba3f1d335dc02a4990a63748ee325083342e32406a2b",
+    "gitBlob": "729be62eab3b7371031061589d8e32c8ca144ce2"
+  },
+  {
+    "path": "client/upgrade.css",
+    "bytes": 3599,
+    "sha256": "60514ffd95791add74e4d4f7c0986acc9d11a4cb35706359d179638e1278aa26",
+    "gitBlob": "72244b5557efba064f548de905179e174b33a36d"
+  },
+  {
+    "path": "consent.js",
+    "bytes": 4455,
+    "sha256": "f06ac717c558ad62c0af3fc151e30abf9a24d99b2f4b96cb080626bccaf630d5",
+    "gitBlob": "16377e95568a6e64d040bd725f595d985e1693b6"
+  },
+  {
+    "path": "core.js",
+    "bytes": 20705,
+    "sha256": "5af29fc9bbc75a7df3f902eb3ec6809315f632168fd57fed2768f5684a5e084a",
+    "gitBlob": "0eaba705227854eb85fddd9726c4055ccd0b3f55"
+  },
+  {
+    "path": "deploy/Caddyfile.example",
+    "bytes": 329,
+    "sha256": "3b68b540475ecb6a91ac17fc3d4a2c2dbf2dd4539cf98871fe8ae1f6947025fe",
+    "gitBlob": "e845f9cb6996cfbb3278fc2f51f6cd55d0a06e26"
+  },
+  {
+    "path": "deploy/donefirst-backup.service",
+    "bytes": 456,
+    "sha256": "a1d2e4732d57eefb7284b22fdf281003adca409f22f9364ae893eab6643471fc",
+    "gitBlob": "f59884ddafbe2f13cfc07a70653702d06aab5b1f"
+  },
+  {
+    "path": "deploy/donefirst-backup.timer",
+    "bytes": 125,
+    "sha256": "586d78ba531b8a91274308076045d92c4c51e6abeabb41a58c2e06815224ea56",
+    "gitBlob": "b9743ee021c8b9fef37d7b78c8a9006c4fe5d0db"
+  },
+  {
+    "path": "deploy/donefirst.service",
+    "bytes": 473,
+    "sha256": "743ef47beb8758aa91f010e1c13adbc7e2ee496f87e80fd8ca3153d1148a5b51",
+    "gitBlob": "371053fae54ade41e82a44ce45eb803b8dedb37b"
+  },
+  {
+    "path": "deploy/server.env.example",
+    "bytes": 914,
+    "sha256": "363d9ce2cb5329eded5ee5569c16bb9d609423954522553b4abe9e96f1d2227c",
+    "gitBlob": "f7b8a923d1284655527915e39dac92e6c22a715d"
+  },
+  {
+    "path": "Find Runtime.cmd",
+    "bytes": 798,
+    "sha256": "5e6b409cc46ec3deabb3d232b76c1b026eb5dbb10b3bbe5b8833726f75be073f",
+    "gitBlob": "bda69aa6bf2e01f1faf14999a5da84d3ce9d6879"
+  },
+  {
+    "path": "GOOGLE_CLOUD_HANDOFF.md",
+    "bytes": 6455,
+    "sha256": "9371ff67f4472a99aedf3ba48e7e49f9e3608d6ca05ad0e2082624db8ebce85e",
+    "gitBlob": "4c7942adc8e48119705c1aa3e4188d7e7584e018"
+  },
+  {
+    "path": "image-privacy.js",
+    "bytes": 2202,
+    "sha256": "c687cf6ba396ab5a1b63bf9846d8329cf3bc55caf758acc6fc0ead7791c7ff49",
+    "gitBlob": "c22e5e8feac029a4df50b13dc69032076c6ccc6e"
+  },
+  {
+    "path": "index.html",
+    "bytes": 225313,
+    "sha256": "2d4a26d6046d0cafad0a540a99f7a406fdaa39be4a345d8439686566ae630e11",
+    "gitBlob": "b95ddf6b9cea54eed38dba9c6574b0136893ae83"
+  },
+  {
+    "path": "kid-consent.js",
+    "bytes": 8530,
+    "sha256": "45cc563249f994274123f875e5f0d3498a26a477a73be5728eae6ec4fe0cdbeb",
+    "gitBlob": "8ce5ca28adb0f2559e251b163b7edbdd43b1953d"
+  },
+  {
+    "path": "lessons.js",
+    "bytes": 18744,
+    "sha256": "954ddab03c27f8adaadb09a608a28d3a7eb73a7de4dc279b6269fc2e171ffa67",
+    "gitBlob": "e106c912685b91601deea3a8f538dad792b20b2d"
+  },
+  {
+    "path": "LUCIDE-LICENSE.txt",
+    "bytes": 3208,
+    "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+    "gitBlob": "718bb3f0e44153809972abed31839375804bf652"
+  },
+  {
+    "path": "native/android/app/build.gradle",
+    "bytes": 3244,
+    "sha256": "84b68a00c946c107ecd32de96a36155da7ebd9fa7eef6909946599d0abc9d940",
+    "gitBlob": "148dc0c32c5cb35f0943c4cd319c53b18f697b2c"
+  },
+  {
+    "path": "native/android/app/src/main/AndroidManifest.xml",
+    "bytes": 3767,
+    "sha256": "6b04f31c8a89e1c6fc1008d1fa935eb1884da7271eeb960497dcdffc31d49c5b",
+    "gitBlob": "6e5641a0821e8701fff3f552582026abc80f6c07"
+  },
+  {
+    "path": "native/android/app/src/main/java/family/daykey/app/CallGuard.java",
+    "bytes": 1813,
+    "sha256": "99d7eeb81d350084ce13140c58ad63ed46b670a1cf43b856525ca85d67b78ab0",
+    "gitBlob": "489c121ffd11020c00919189c7648e507f12f0e9"
+  },
+  {
+    "path": "native/android/app/src/main/java/family/daykey/app/MainActivity.java",
+    "bytes": 15201,
+    "sha256": "288a32cdebc90e0730c3c804ea03e7615ee2b3dbbc52de67aa1fbdf4bfcc430d",
+    "gitBlob": "226bdb124d3646cf03dfdf3d66b17a02700b053d"
+  },
+  {
+    "path": "native/android/app/src/main/java/family/daykey/app/Monitor.java",
+    "bytes": 19244,
+    "sha256": "6687c2899811beff0057441550cbbbf0ea81545e7f21e32ba174dc6aee5eb1b4",
+    "gitBlob": "53281fadc7bfb0646939434e84db25c67e8ad878"
+  },
+  {
+    "path": "native/android/app/src/main/java/family/daykey/app/Notices.java",
+    "bytes": 5920,
+    "sha256": "f84df6c47899b9ec68e21b55b9dab4e9b62ba894b2c62e33134e7c3b35390439",
+    "gitBlob": "22724d29ccdc53ea5b054f46420332f1e5fa4791"
+  },
+  {
+    "path": "native/android/app/src/main/java/family/daykey/app/Owner.java",
+    "bytes": 648,
+    "sha256": "613676a74ddfdab9b5e29df6c504cb325211b8f2cb7ea385ea6dbf93082c9446",
+    "gitBlob": "3338b38316b10cffcd53e2923ac57ea35c6e390c"
+  },
+  {
+    "path": "native/android/app/src/main/java/family/daykey/app/ProvisionCompliance.java",
+    "bytes": 1499,
+    "sha256": "323513f94d6b7c3c3d05fd4dd9f47f6c04dd2f0a6913bfe8971aabe49128a9fd",
+    "gitBlob": "83f88f33af63f0b0c415a3e0a32b5c79bc0ad8f2"
+  },
+  {
+    "path": "native/android/app/src/main/java/family/daykey/app/ProvisionMode.java",
+    "bytes": 1113,
+    "sha256": "ab2eae33c80e9f84240751b8da2db06e1ba1a10cbd85b3ac60c55926969c7cc8",
+    "gitBlob": "e8e7830bc5b371fd5702387acd13936fa5dbb5bb"
+  },
+  {
+    "path": "native/android/app/src/main/java/family/daykey/app/WifiEntry.java",
+    "bytes": 9260,
+    "sha256": "56ea3aab52876cc25586a9b7f11c1e6dfd35ac8c7d101d4385f73c69ee2cabb4",
+    "gitBlob": "c73b35876560a8adaa4d70d4dc6074fbc3906bf3"
+  },
+  {
+    "path": "native/android/app/src/main/res/drawable/key.xml",
+    "bytes": 745,
+    "sha256": "c46cb53df5ae0cbc673f7d6feb84ff61793ab3c2064729603bba44114dcd25bb",
+    "gitBlob": "95fd89fe2710147a7fd8977d96b4d4d84fece81d"
+  },
+  {
+    "path": "native/android/app/src/main/res/values/config.xml",
+    "bytes": 13,
+    "sha256": "4a279dab19fbeb2b5e734b1679ad2cb089faa40cce8880057ffb50fcbd37e22a",
+    "gitBlob": "ea100eaef3d19c7b11ac43418f531fab10ea9712"
+  },
+  {
+    "path": "native/android/app/src/main/res/xml/admin.xml",
+    "bytes": 105,
+    "sha256": "5fd75eb4536475282357bff762017bd11dd3344c31857f44bbe309027d635925",
+    "gitBlob": "2d57901c432b16881221f22538c931e2bc2232e4"
+  },
+  {
+    "path": "native/android/app/src/main/res/xml/no_backup.xml",
+    "bytes": 985,
+    "sha256": "f71171f214ff931ca5e5b1be94624e14800f0e4a5313d543ff590d658dea8311",
+    "gitBlob": "b0b103087104d675e20fd1ded6f09bf2bb1b9203"
+  },
+  {
+    "path": "native/android/Build-Usb.ps1",
+    "bytes": 4312,
+    "sha256": "d755645b38fd098f272a72ecd9590066ada650f126cec659e1c0c9ef5f59aeb2",
+    "gitBlob": "482fc6eaba44ad98a4503c1ac26e93565eafc39e"
+  },
+  {
+    "path": "native/android/Build-Wifi.ps1",
+    "bytes": 3865,
+    "sha256": "6e66862d16d954ef82e46f471c6eaa7b31e08b1b7a97c7ff3e10aaaa5bc75a49",
+    "gitBlob": "5b1ba7c7ea0f574af30cf1014ea1197ea2c0f813"
+  },
+  {
+    "path": "native/android/build.gradle",
+    "bytes": 70,
+    "sha256": "fa8654897462695cc83d668175dd91938d1fe532a10018dbe78d13732d907d1a",
+    "gitBlob": "b235f29cb4b54af0b8466740480e22ce1d6b3d8a"
+  },
+  {
+    "path": "native/android/gradle.properties",
+    "bytes": 76,
+    "sha256": "4d4c82226865844bdc85391d907a383da4a35d3a3f5348985d5ec3997ab932fe",
+    "gitBlob": "3c5e11311bd5f328c2ef0eef1cf06eda2eaf7eae"
+  },
+  {
+    "path": "native/android/gradle/wrapper/gradle-wrapper.jar",
+    "bytes": 43705,
+    "sha256": "81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f",
+    "gitBlob": "9bbc975c742b298b441bfb90dbc124400a3751b9"
+  },
+  {
+    "path": "native/android/gradle/wrapper/gradle-wrapper.properties",
+    "bytes": 346,
+    "sha256": "f55ea33a3d46631639251549d10df4302261d5bc2dcd16484e10bda4dfdbd5e3",
+    "gitBlob": "dd684d748b7605119e1480e0a6454ff9d9d2dafa"
+  },
+  {
+    "path": "native/android/gradlew",
+    "bytes": 8752,
+    "sha256": "734b3879d3501dce471cf0522d3bcbafe76873d9fc5129345b67fb43bd15e933",
+    "gitBlob": "faf93008b77e7b52e18c44e4eef257fc2f8fd76d"
+  },
+  {
+    "path": "native/android/gradlew.bat",
+    "bytes": 2966,
+    "sha256": "57931b17dd228e5c24dac90e815d0bf82477e831a4618dfab4136f5446b42a9f",
+    "gitBlob": "9b42019c7915b971238526075306ffba3b666dd5"
+  },
+  {
+    "path": "native/android/PreviewManifest.xml",
+    "bytes": 740,
+    "sha256": "862a42bd3031a996294dc8de6fd290b15555caad55c81e63ad8b22cb4a24d5a9",
+    "gitBlob": "93294a0a05468377a405de424f6f3d1786d37581"
+  },
+  {
+    "path": "native/android/settings.gradle",
+    "bytes": 208,
+    "sha256": "f23e695e777c95e9e5375f3bb4c4176afa9be4510d1b2c4c738d7891a1d542f1",
+    "gitBlob": "6abcdb3ab3d4cf85bddb0b9b0bdf2cc238f5cd2e"
+  },
+  {
+    "path": "native/android/Wifi-Identity.ps1",
+    "bytes": 3483,
+    "sha256": "692a9f2d1a6dab5a2c5db8ca66cd268329ecff96582d7a6fb43c4c79f87f7126",
+    "gitBlob": "7186e10a0d26af8461818ac142f20d6e9938dc65"
+  },
+  {
+    "path": "native/ios/App/Assets.xcassets/AppIcon.appiconset/Contents.json",
+    "bytes": 143,
+    "sha256": "bc6ea77e62fa090079b7579331c4c96d0be9d718ed9b7b66e8383aa14f2c7562",
+    "gitBlob": "16abedc943b24bbaa7ba52b5f0d72c0bb443684e"
+  },
+  {
+    "path": "native/ios/App/Assets.xcassets/AppIcon.appiconset/DoneFirst.png",
+    "bytes": 40753,
+    "sha256": "61035e40e5a684bcdad0c46ebf24a2b07cb4158d10950b1cbb56e58f372d1a52",
+    "gitBlob": "0fe9c23e142572b3e295cd365932cb2f6feebded"
+  },
+  {
+    "path": "native/ios/App/Assets.xcassets/Contents.json",
+    "bytes": 40,
+    "sha256": "10e3b5dc202f1cd9fad1f688c8fc9fe9e9669bf3f8295e67d216b10fd99b6f49",
+    "gitBlob": "f223229d3bb31f7cb8bd5ca05dec684d49f13a18"
+  },
+  {
+    "path": "native/ios/App/Controller.swift",
+    "bytes": 8845,
+    "sha256": "9fcb84ac705e8431e365c73a2735e97d3b055ce423c7f728677aefff10cd95c2",
+    "gitBlob": "1e69f71acdced951eed75510ce883c011854bb2b"
+  },
+  {
+    "path": "native/ios/App/DoneFirst.swift",
+    "bytes": 3371,
+    "sha256": "04c6e05011a2727b3047a122c84018558f4e52feb92a001eade5125067f34e74",
+    "gitBlob": "22e032fa6865c07dc12f7bbe096ab7c16949c460"
+  },
+  {
+    "path": "native/ios/Extension/Monitor.swift",
+    "bytes": 1631,
+    "sha256": "4ad55543545298f86b378c32219628ef53f2d9deb044e9b217bffa7f63479084",
+    "gitBlob": "683a28b7135c6266020e013a40ac4b8437da2711"
+  },
+  {
+    "path": "native/ios/project.yml",
+    "bytes": 1925,
+    "sha256": "80f99cfdfeac77036ce2bc46e74d71eec8ecaaa80d1261fa4bfcbd55e904d814",
+    "gitBlob": "5d4a748ba97bfd22ac65602715b3126169fc25fa"
+  },
+  {
+    "path": "native/ios/Shared/Policy.swift",
+    "bytes": 5392,
+    "sha256": "774303140954cceacd0e6371397e47d6dc53314077c47e79ff9f374a35e60158",
+    "gitBlob": "6b4d77811926eecbf500f325794832a71f416e8c"
+  },
+  {
+    "path": "package.json",
+    "bytes": 269,
+    "sha256": "e942cf800df0d2465f8ce66655ee777714eb419ca2cab5bc7214b1e856dd51b7",
+    "gitBlob": "206029658df47f24dec01229b7603aa6855d9150"
+  },
+  {
+    "path": "parent-consent.html",
+    "bytes": 5034,
+    "sha256": "b002f28d36c23e240239ecf1c54cd35376437dc2fcf25a13f3ff91e3b2646345",
+    "gitBlob": "799318646cee9f2211bfed14ded73438d4bb4584"
+  },
+  {
+    "path": "PLAY_STORE_READINESS.md",
+    "bytes": 8076,
+    "sha256": "69faee86b21a746b161b8e32df00babfe7151be049a3d7d1f8ceb54b215dbe81",
+    "gitBlob": "d2df9c47f39831047303ef5b94d1db0ba88233b5"
+  },
+  {
+    "path": "PRIVACY_NOTICE_DRAFT.txt",
+    "bytes": 6830,
+    "sha256": "cba473dfd186f455521c93567b425d863896f6b70dd2805815ab4c1cb9bee550",
+    "gitBlob": "e80c5cb3a6d1b14052a7124d5ab9d878a735515b"
+  },
+  {
+    "path": "privacy.js",
+    "bytes": 2162,
+    "sha256": "88d9f4b453c262d2db79cc495e4029df0db8e025b7c04a7bc53e9228ae1900d2",
+    "gitBlob": "9f03137a48603c24966b8899c79f58333b65a3d2"
+  },
+  {
+    "path": "QA_RESULTS.md",
+    "bytes": 3931,
+    "sha256": "d196e9454ad324fe2f9c9e37173c89fe464c5397c9fdcfd25f9a1e2c9c234f07",
+    "gitBlob": "6d7a2a4303cdc5b9d4b039688006c586f28323fa"
+  },
+  {
+    "path": "questions.js",
+    "bytes": 6895,
+    "sha256": "26455ab93b24fec72525ae192334d3687b989704a464596d295707407f700b07",
+    "gitBlob": "b120c8993a5eaf078eae854440f8bbf2d0fa9410"
+  },
+  {
+    "path": "quiz-data.json",
+    "bytes": 3205,
+    "sha256": "acc91036d473d6a77545a2b5047447648898f13de105c2f03dc261949c8060e0",
+    "gitBlob": "50786faf2dbc99d5a18adfbb6bac9e877ee4044c"
+  },
+  {
+    "path": "README.md",
+    "bytes": 12718,
+    "sha256": "7bbbc7bb3c2d6ee2b3a637d6163a2449c3e20acca3ab29cf0868e7ebcd3e110f",
+    "gitBlob": "4545da643299fc701a78cfa133c7c9e69f20e94f"
+  },
+  {
+    "path": "refresh.js",
+    "bytes": 2699,
+    "sha256": "03737d0472f08518f78f1a94c456f5edb4eb640a38884c12da5f140fdb9679b1",
+    "gitBlob": "5e73764de64d12227058604ab4a37a91bc9b4541"
+  },
+  {
+    "path": "scripts/backup-database.mjs",
+    "bytes": 3628,
+    "sha256": "0386f6bead0e3a695c1d6ca412af0795c9d2769a424b44997d7d3e35e6e0e7b5",
+    "gitBlob": "0c8493ee8f1f3f0daaa2e7bdd90572149e72c4a2"
+  },
+  {
+    "path": "scripts/check-release-config.js",
+    "bytes": 1693,
+    "sha256": "978d434fbe9a1ec6f4e4ef2b989a87c09ebaf721ebcadd65b3e6e13281de2d36",
+    "gitBlob": "0bec027d7b539d23bbc25f61134317800d8900a1"
+  },
+  {
+    "path": "scripts/issue-parent-consent.js",
+    "bytes": 1409,
+    "sha256": "436090b03415ac49726caff7b95931c103d5cd23e1566a6b9c669cb7eabb2f82",
+    "gitBlob": "5186348e1d9c8dee6312795c58ffbe4a55e199b6"
+  },
+  {
+    "path": "scripts/preview-local.cjs",
+    "bytes": 871,
+    "sha256": "d75a2dab0a4320a5f31d456ba87deed9bed45786877f9c24622fb0ebabdfc37b",
+    "gitBlob": "4c149502b756af11ec717b66c246baa1cfa8a198"
+  },
+  {
+    "path": "scripts/release-ui-test.cjs",
+    "bytes": 3287,
+    "sha256": "7029a1c5dab1be127c5c3252de98a9e0250ff76eb908877e4125e248ac8db5fd",
+    "gitBlob": "1a551bd86c094612cc539d87ea5ba53d5943572e"
+  },
+  {
+    "path": "scripts/store-assets-test.cjs",
+    "bytes": 5158,
+    "sha256": "3cb31f0253ac76f54056dac06ceaf2a01e2b43b8265268551d86be1f425aed5c",
+    "gitBlob": "7978904268ce677f369a33511d44a2f769a1a25b"
+  },
+  {
+    "path": "server.js",
+    "bytes": 30456,
+    "sha256": "bc5fb87ce92c4adaf9ebb41f695bb5437a64a25ea2b273348ab80531a26f7fd4",
+    "gitBlob": "61692f349376d996dfebde6b0e44a179500551fd"
+  },
+  {
+    "path": "Start Android Beta.cmd",
+    "bytes": 260,
+    "sha256": "e24123fbb40fc66fbf4336746bd1e25baf1c92b5cc994e3f7c8897ae1473ec57",
+    "gitBlob": "1793f211225e602f089740374b6f3af52460a1d3"
+  },
+  {
+    "path": "Start DoneFirst.cmd",
+    "bytes": 400,
+    "sha256": "8f006919b09923dac8c1b752fe3159dedff9b355af70377d723cbb1f3d385fc1",
+    "gitBlob": "9df3d4958b53396797594981e9f39d2b1c13e37f"
+  },
+  {
+    "path": "Start Wi-Fi.ps1",
+    "bytes": 1692,
+    "sha256": "05817e39d620d285b2c36c50309c00ac8ab69c3c43dcf915f99a3f01696ed2ff",
+    "gitBlob": "81c863804f37268e392fcc2d9ebab41d57340d7d"
+  },
+  {
+    "path": "storage.js",
+    "bytes": 1971,
+    "sha256": "a3789274a1aee550195c5ae9f42299b9da40cb10d9e3205f1a2f30c6a7b3b44d",
+    "gitBlob": "5fb82f956594ae2885a700754527abab7573865e"
+  },
+  {
+    "path": "STORE_LISTING_DRAFT.md",
+    "bytes": 2278,
+    "sha256": "74be35059bfdb7a4a87a3306dc1480b760deaebfbb76a3004787b38549ded326",
+    "gitBlob": "1f7001c7b2e5ba869049f84c2e1f7290ab3d90fd"
+  },
+  {
+    "path": "store-assets/01-parent-dashboard.png",
+    "bytes": 241250,
+    "sha256": "e822b1cdddeb42259f9c0d8456f599fdeb523a087695b54d5699cf2efe0001d5",
+    "gitBlob": "273741ce89778ece72b00ccf6d2369928f81d7c9"
+  },
+  {
+    "path": "store-assets/02-usage-limit.png",
+    "bytes": 175169,
+    "sha256": "257fbcea7f4ace923b59059e7ab2579799d0b0a5f3208e2904c4ec043d45c651",
+    "gitBlob": "d85c5dba924068dc7b54bec9cd1917059d2099bc"
+  },
+  {
+    "path": "store-assets/03-child-quiz.png",
+    "bytes": 112509,
+    "sha256": "d78206ccd9cf3224492e4879bf09fd3f81b4a50d63ea1e22930ff378680a632c",
+    "gitBlob": "b71da3b358ad82a0c9802659838875f7999656f2"
+  },
+  {
+    "path": "store-assets/04-photo-review.png",
+    "bytes": 129917,
+    "sha256": "16d1e5caf5acc432a7cd1282acc50c96cbc2f1e3e218d36e86a018cf956e7075",
+    "gitBlob": "037cd247226beecfcbbf46cbb4e29d6deb4014da"
+  },
+  {
+    "path": "store-assets/app-icon-512.png",
+    "bytes": 15582,
+    "sha256": "01eeced47d503aa338bf9716454eadec5336c0275812b0de80d6b4e74b3a446e",
+    "gitBlob": "3a73550c081878062b5efb41c8d1b8200e5e070b"
+  },
+  {
+    "path": "store-assets/feature-graphic-1024x500.png",
+    "bytes": 43302,
+    "sha256": "a7f7832cf356390e7823a00cf355f479c610fdb66d324d7b0ae4b7dddedc6fba",
+    "gitBlob": "1b93a973fda9b5d4918fb28a51b740d99a625e36"
+  },
+  {
+    "path": "TERMS_DRAFT.txt",
+    "bytes": 1692,
+    "sha256": "01ef473eadcf24a613c97ca53b922f2e8f11e2d90cef6a518b199e736b01e858",
+    "gitBlob": "cd0e515db36bbd8bae7b2d556e5a83ba333d86ae"
+  },
+  {
+    "path": "tests/backup.test.js",
+    "bytes": 1548,
+    "sha256": "c248ee54bd78346f7e58d35c955097ae6edbcdd6ad0e9229740608a7de60847b",
+    "gitBlob": "09626a48364750de890d54280976d47389db02d5"
+  },
+  {
+    "path": "tests/chores.test.js",
+    "bytes": 6724,
+    "sha256": "24efce6785eb3e798ef9b5644b5c1e448d7f866083df92c56588503ad360e028",
+    "gitBlob": "1be3a009136f1162175803b5e16d2b974fa8ed42"
+  },
+  {
+    "path": "tests/connected.test.js",
+    "bytes": 10799,
+    "sha256": "b3b7819416c2e6d7126f43f6f8730885ef47e58b437c41e46e6c2103966af630",
+    "gitBlob": "d187a2d96cd0881e0bae61d01eafcecd2031323e"
+  },
+  {
+    "path": "tests/core.test.js",
+    "bytes": 7756,
+    "sha256": "2db7145c9cdc36440fc0498027dec47564e1683fb052fc8d69ee84dca3e5a1ee",
+    "gitBlob": "f64cf748636c7d29b542046ed2f86688427219c4"
+  },
+  {
+    "path": "tests/policy.test.js",
+    "bytes": 1662,
+    "sha256": "2500b5149fc843b9e424896a40e5db9060e385a428f6f6c3bd4a6f33ce757ce3",
+    "gitBlob": "574e52e31fc968b683fbf4a0badcf45d6f8aef10"
+  },
+  {
+    "path": "tests/release.test.js",
+    "bytes": 12410,
+    "sha256": "a0ef080be17646cd6271b4b758b512a1b955ec208d1c58d91a4b2f8247044926",
+    "gitBlob": "6c45282765f5c0c8ead44665c3590978557d0ba8"
+  },
+  {
+    "path": "tests/server.test.js",
+    "bytes": 4987,
+    "sha256": "e34f99168207a7c6bdeaf2e410e08060905e34553a06f6e545fcfcb733fe4388",
+    "gitBlob": "46f4c760f846c07975df8ce1233849b56e830c5b"
+  },
+  {
+    "path": "tests/upgrade.test.js",
+    "bytes": 8794,
+    "sha256": "4cc83a49229c01e439f198ee4ffc8545aaeb62b5d45b382010fb2f3037c70339",
+    "gitBlob": "c154cee3977541556fd49b0f69077d3c7a35fda8"
+  },
+  {
+    "path": "usb-beta.js",
+    "bytes": 4045,
+    "sha256": "9536af513c248bdac0bf4e82aa7f939af0915fc9194af1cabc84635034c2bb56",
+    "gitBlob": "f434e6a8072210acc3f56a69d15385d54775736f"
+  },
+  {
+    "path": "wifi-beta.js",
+    "bytes": 4440,
+    "sha256": "c9e41b4e5affb38914a037ebe6d18cd19f13134d9893ff4ae37de7a4d447945d",
+    "gitBlob": "bb63ee5176df7447bba594d5f5efdb30210d632f"
+  },
+  {
+    "path": "WIFI.md",
+    "bytes": 4630,
+    "sha256": "b4900877d896e715e847b859b620f74fea294eebbd46fd1a019f710b61c19bbc",
+    "gitBlob": "20797835e8708d3236bc3b13494abdf9786abb39"
+  }
+]

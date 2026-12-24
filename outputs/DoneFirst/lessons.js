@@ -113,7 +113,7 @@ resilient|able to recover|bouncing back after a setback`.split('\n').map(s=>s.sp
      put('material',`What state of matter is a sample of ${item} at room temperature?`,solid.includes(item)?'solid':'liquid',states,'Does it keep its own shape when moved to another cup?');
      put('properties',`Which property describes ${item} at room temperature?`,solid.includes(item)?'Keeps its shape':'Flows to fill the bottom of a cup',['Keeps its shape','Flows to fill the bottom of a cup','Expands to fill a room','Gives off its own light'],'Think of pouring or picking up the material.');
    }
-   for(let i=1;i<=75;i++){
+   for(let i=1;i<=96;i++){
      const a=i%12+1,b=a+1+Math.floor(i/12),c=choose(names,i),d=choose(names,i+1);
      if(i%2===0)put('growth',`${c} measures a plant at ${a} cm on Monday and ${b} cm on Friday. How many centimeters did it grow?`,b-a,numbers(b-a),'Compare the final height with the starting height.',1);
      put('measure',`${c} is tracking a plant that is ${a} cm tall. Which tool measures its height?`,'Ruler',['Thermometer','Balance','Stopwatch'],'Think about what the unit cm describes.');
@@ -166,7 +166,9 @@ function test(config,k={},t={},pool){
      const [prompt,correct,...wrong]=line.split('|');
      rows.push({kind:'knowledge',prompt,correct,wrong,tip:{Reading:'Read each choice in context and rule out words that do not fit.',Science:'Think about the process or body part and what it does.',Geography:'Picture a map and narrow the choices by location.'}[subject],minimum:band});
    }
-   const recent=history[subject]??=[],blocked=new Set(recent);
+   // Reserve room for a fresh full-length test even if a content update shrinks a bank.
+   const recent=history[subject]??[],capacity=new Set(rows.map(r=>r.prompt)).size;
+   const blocked=new Set(recent.slice(Math.max(0,recent.length+config.count-capacity)));
    const kinds=new Map();
    for(const row of mix(rows)){
      if(blocked.has(row.prompt))continue;
@@ -188,7 +190,7 @@ function test(config,k={},t={},pool){
    const subject=selected[i%selected.length],row=queues[subject].shift();
    const options=mix([row.correct,...row.wrong]);
    result.push({subject,prompt:row.prompt,options,answer:options.indexOf(row.correct),...((k.age||10)<13?{tip:row.tip}:{})});
-   history[subject]=[...(history[subject]||[]),row.prompt].slice(-140);
+   history[subject]=[...(history[subject]||[]),row.prompt].slice(-350);
  }
  return mix(result);
 }

@@ -1,4 +1,4 @@
-# DoneFirst Android beta 0.8
+# DoneFirst Android beta 0.9
 
 **Start with [Wi-Fi setup](WIFI.md).** Install DoneFirst-Android-WiFi.apk and choose the offline sample or connect to your PC. The USB option below remains available.
 
@@ -32,6 +32,10 @@ If the phone is missing, check the cable and USB debugging prompt. If you see a 
 - In **Family settings → Parent notifications**, enable **Allow device notifications** to receive Android alerts. Tap a no-photo completion in the bell or on Android to open that chore. Choose **Send back** and optionally include a note. The linked rule blocks its apps again when the managed device syncs. Android background alerts can be delayed.
 - **Remove chore** cancels an assignment or stops future repetitions of a plan entry. **Chore history** shows approved, missed and canceled tasks.
 - Use **App Access** for tasks tied to unlocking specific apps. The separate Chores list does not affect app restrictions.
+
+## Repeating usage limits
+
+Choose an app, then **Set usage limit**. Set its usage interval and the test or chores that must be completed each time. For an example, every three hours of use triggers a fresh round. Photo-required app access remains blocked while the review is pending or sent back; approve the matching round to count it complete. The beta tracks usage locally and syncs; verify behavior on a dedicated managed device before relying on restrictions.
 
 ## Scope
 

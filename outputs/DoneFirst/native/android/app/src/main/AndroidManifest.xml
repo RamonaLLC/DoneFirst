@@ -1,7 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+  <!-- User-granted Usage Access app-op via Android Settings, checked before use. Android Manifest.permission.PACKAGE_USAGE_STATS documentation. -->
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED"/>
@@ -23,13 +24,19 @@
       <data android:scheme="tel"/>
     </intent>
   </queries>
-  <application android:label="DoneFirst" android:icon="@drawable/key" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
+  <application android:label="DoneFirst" android:icon="@drawable/key" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup" android:usesCleartextTraffic="false">
     <meta-data android:name="isMonitoringTool" android:value="child_monitoring"/>
     <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
+    </activity>
+    <activity android:name=".ProvisionMode" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
+      <intent-filter><action android:name="android.app.action.GET_PROVISIONING_MODE"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+    </activity>
+    <activity android:name=".ProvisionCompliance" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
+      <intent-filter><action android:name="android.app.action.ADMIN_POLICY_COMPLIANCE"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
     </activity>
     <receiver android:name=".Owner" android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true">
       <meta-data android:name="android.app.device_admin" android:resource="@xml/admin"/>
@@ -38,7 +45,8 @@
         <action android:name="android.intent.action.BOOT_COMPLETED"/>
       </intent-filter>
     </receiver>
-    <service android:name=".Monitor" android:exported="false" android:foregroundServiceType="systemExempted"/>
+    <!-- Android permits systemExempted FGS for Device Owner apps, independently of exact alarm permissions. Monitor.start is guarded by isDeviceOwnerApp and visible notifications. Do not request exact alarms merely to satisfy lint. -->
+  <service android:name=".Monitor" android:exported="false" android:foregroundServiceType="systemExempted" tools:ignore="ForegroundServicePermission"/>
     <service android:name=".Notices" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
     <service android:name=".CallGuard" android:exported="true" android:permission="android.permission.BIND_CALL_REDIRECTION_SERVICE">
       <intent-filter><action android:name="android.telecom.CallRedirectionService"/></intent-filter>

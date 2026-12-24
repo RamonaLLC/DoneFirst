@@ -1,16 +1,63 @@
 plugins { id 'com.android.application' }
+
+// Debug builds are isolated and offline until a real HTTPS origin is supplied.
+// Release builds fail closed if the hosting origin or upload signing is missing.
+def serviceOrigin = providers.environmentVariable('DONEFIRST_ANDROID_ORIGIN').getOrElse('https://donefirst.example.invalid')
+def appId = providers.environmentVariable('DONEFIRST_ANDROID_PACKAGE').getOrElse('family.daykey.app')
+def validPackage = appId ==~ /[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+/
+if (!validPackage) throw new GradleException('Invalid Android package identifier.')
+def uri = new URI(serviceOrigin)
+if (uri.scheme != 'https' || !uri.host || uri.userInfo || uri.port != -1 || uri.path || uri.query || uri.fragment)
+    throw new GradleException('Use one HTTPS service origin with no path, port or trailing slash.')
+def signingVars = ['DONEFIRST_UPLOAD_KEYSTORE','DONEFIRST_UPLOAD_STORE_PASSWORD','DONEFIRST_UPLOAD_KEY_ALIAS','DONEFIRST_UPLOAD_KEY_PASSWORD']
+def signReady = signingVars.every { System.getenv(it) }
+def realOrigin = !uri.host.endsWith('.invalid') && !uri.host.endsWith('.test') && !uri.host.endsWith('.example') && uri.host != 'localhost' && !(uri.host ==~ /[0-9.]+/)
+def requestedRelease = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+if (requestedRelease && (!realOrigin || !signReady || !providers.environmentVariable('DONEFIRST_ANDROID_PACKAGE').isPresent()))
+    throw new GradleException('Release requires the real public HTTPS origin, explicitly selected package, and private upload signing configuration. Do not publish a debug bundle.')
+
 android {
     namespace 'family.daykey.app'
     compileSdk 36
+    buildToolsVersion '36.0.0'
     defaultConfig {
-        applicationId 'family.daykey.app'
+        applicationId appId
         minSdk 29
         targetSdk 36
-        versionCode 8
-        versionName '0.8'
+        versionCode 10
+        versionName '0.10.0'
+        resValue 'string', 'origin', serviceOrigin
+    }
+    buildFeatures { resValues = true }
+    signingConfigs {
+        if (signReady) {
+            upload {
+                storeFile file(System.getenv('DONEFIRST_UPLOAD_KEYSTORE'))
+                storePassword System.getenv('DONEFIRST_UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('DONEFIRST_UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('DONEFIRST_UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.dev'; versionNameSuffix '-debug' }
+        release {
+            if (signReady) signingConfig signingConfigs.upload
+            minifyEnabled false
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+    // Defense in depth for release tasks reached through aliases/aggregates.
+    buildTypes.release.matchingFallbacks = []
+}
+tasks.configureEach { task ->
+    if (task.name in ['packageRelease','bundleRelease','signReleaseBundle','assembleRelease','validateSigningRelease']) {
+        task.doFirst {
+            if (!realOrigin || !signReady || !providers.environmentVariable('DONEFIRST_ANDROID_PACKAGE').isPresent())
+                throw new GradleException('Release configuration is incomplete; use a verified HTTPS service and upload key.')
+        }
     }
 }

@@ -1,6 +1,9 @@
+function intervalStatus(e){
+  return 'Interval '+e.round+' · '+(e.photoHold?'Photo approval required':e.locked?'Limit reached':duration(Math.max(0,e.limit-e.minutes))+' left')+' · '+duration(e.limit)+' total';
+}
 function schedule(r){
   const days=r.once?'Today only':r.days.length===7?'Every day':r.days.map(i=>Core.weekdays[i]).join(', ');
-  return days+' · '+(r.minutes?'After '+duration(r.minutes)+' of use':r.time==='00:00'?'Midnight':formatTime(r.time));
+  return days+' · '+(r.minutes?(r.repeatUsage?'Every ':'After ')+duration(r.minutes)+' of use':r.time==='00:00'?'Midnight':formatTime(r.time));
 }
 function rulesPage(){
   return `<div class="cards">${v.entries.map(e=>{
@@ -9,6 +12,7 @@ function rulesPage(){
     <div class="row">${v.apps.filter(a=>e.ids.includes(a.id)).slice(0,4).map(appIcon).join('')}<span class="sub break">${esc(appNames(r))}</span></div>
     <div class="tight">${e.tasks.map(x=>`<div class="row small">${icon(x.i===-1?'BookOpen':'Camera',17)}${esc(x.title)}${x.i===-1?' · '+'Level '+Core.levelOf(r.quiz)+'/10 · '+r.quiz.pass+'%':''}</div>`).join('')}</div>
     <div class="row sub">${icon('CalendarClock',17)}${schedule(r)}</div>
+    ${r.repeatUsage&&e.scheduled?`<small>${intervalStatus(e)}</small>`:''}
     <div class="row">${btn('edit:'+r.id,'Edit','Pencil','secondary')}${btn('toggle:'+r.id,r.paused?'Resume':'Pause',r.paused?'Play':'Pause','secondary')}${ib('remove:'+r.id,'Remove rule','Trash2','danger')}</div></article>`;
   }).join('')||`<div class="panel">${empty('ShieldCheck','Set your first rule','Choose apps and what it takes to unlock them.',btn('new','New rule','Plus'))}</div>`}</div>`;
 }
@@ -26,5 +30,6 @@ function familyPage(){
 }
 function devicePage(){
  return `<div class="panel pad gap"><h2>${esc(k.name)}’s device</h2><p>${demo?'This sample device simulates blocking. Switch to Parent view to change rules.':native()?'This device syncs with your parent account. Ask a parent to finish setting up controls.':'This browser supports tasks and approvals. A configured native app is required to control other apps.'}</p>
+ ${!demo?'<p class="hint">DoneFirst is a visible parent-controlled app. It can share selected app usage and task progress with your parent. Do not submit photos containing people, identifying details, or private information.</p>':''}${privacyLinks()}
  ${demo?btn('switch','Parent view','Users'):`<div class="row wrapline">${native()?btn('setup','Set up app controls','Settings')+(native()==='Android'?btn('callsSetup','Outgoing call settings','Phone','secondary'):'')+btn('alertsOn','Allow time alerts','Bell','secondary'):''}${btn('release','Unlink this device','Unlink','secondary')}</div>`}</div>`;
 }

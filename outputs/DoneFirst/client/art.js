@@ -26,9 +26,5 @@ function appIcon(a) {
  const style=a.style||'game';
  const [bg,glyph]=({calls:['#029877','Phone'],texts:['#367fda','MessageSquareText'],browser:['#2587b7','Globe'],game:['#7852dc','Gamepad2'],play:['#ee394a','Play'],music:['#222635','Music2'],book:['#438bd2','BookOpen'],art:['#dd6688','Palette'],chat:['#438bd2','MessagesSquare'],blocks:['#242937','Shapes'],pixel:['#83bc5d','SquareCheck'],sound:['#1e2224','Headphones']})[style];
  let inner=icon(glyph,25);
- if(style==='play')inner='<svg width="31" height="26" viewBox="0 0 34 26"><rect width="34" height="24" y="1" rx="7" fill="white"/><path d="M14 7L24 13L14 19Z" fill="#ee394a"/></svg>';
- if(style==='blocks')inner='<svg width="27" height="27" viewBox="0 0 28 28"><path fill="white" fill-rule="evenodd" transform="rotate(14,14,14)" d="M3 3H25V25H3ZM10.5 10.5V17.5H17.5V10.5Z"/></svg>';
- if(style==='pixel')inner='<svg width="44" height="44" viewBox="0 0 10 10"><path fill="#995f3b" d="M0 4H10V10H0Z"/><path fill="#588e3c" d="M1 2h1v3H1zM4 1h2v3H4zM8 3h1v2H8zM3 4h1v2H3zM6 3h1v2H6z"/><path fill="#73452f" d="M1 6h1v1H1zM4 5h1v1H4zM5 8h2v1H5zM8 7h1v1H8zM3 9h1v1H3z"/><path fill="#b87b4e" d="M3 7h1v1H3zM6 5h2v1H6zM1 8h1v1H1z"/></svg>';
- if(style==='sound')inner='<svg width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#36df7a"/><path stroke="#1e2224" d="M6 11Q16 8 26 13M7 16Q16 13 24 18M9 21Q16 19 22 22" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>';
  return `<span class="appIcon" style="background:${bg}">${inner}</span>`;
 }

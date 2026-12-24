@@ -38,6 +38,9 @@ public final class MainActivity extends Activity {
         super.onCreate(bundle);
         boolean wifi=WifiEntry.enabled(this);
         preview="family.daykey.preview".equals(getPackageName())||(wifi&&getIntent().getBooleanExtra("sample",false));
+        if(!wifi&&!preview&&WifiEntry.origin(this).endsWith(".invalid")){
+            new AlertDialog.Builder(this).setTitle("DoneFirst test build").setMessage("The production service has not been configured. This build cannot connect to live family data.").setPositiveButton("Close",(d,w)->finish()).setCancelable(false).show();return;
+        }
         if(wifi&&!preview&&!WifiEntry.valid(WifiEntry.ticket(this))){
             startActivity(new Intent(this,WifiEntry.class));finish();return;
         }
@@ -104,7 +107,10 @@ public final class MainActivity extends Activity {
     private void openParentLink(String target){
         final String play="https://play.google.com/store/apps/details?id=";
         final String draft="mailto:revenantservicesinc@gmail.com?subject=";
-        if(target.startsWith(play)){
+        String origin=WifiEntry.origin(this);
+        if(!preview&&(target.equals(origin+"/privacy")||target.equals(origin+"/terms")||target.equals(origin+"/parent-consent")||target.equals(origin+"/delete-account"))){
+            try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(target)));}catch(ActivityNotFoundException e){toast("Open the DoneFirst website in your browser.");}
+        }else if(target.startsWith(play)){
             String pkg=target.substring(play.length());
             if(!pkg.matches("[A-Za-z]\\w*(?:\\.\\w+)+"))return;
             Uri listing=Uri.parse(play+pkg);
@@ -144,7 +150,10 @@ public final class MainActivity extends Activity {
         }
     }
     private void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
-    private void monitor(){startForegroundService(new Intent(this,Monitor.class));}
+    private void monitor(){
+        if(!owner(this)||!Monitor.visible(this)){Monitor.pauseControls(this);toast("Visible DoneFirst notifications are required before family controls can run.");return;}
+        startForegroundService(new Intent(this,Monitor.class));
+    }
     class Bridge {
         @JavascriptInterface public void send(String raw) {
             runOnUiThread(()->{
@@ -159,7 +168,7 @@ public final class MainActivity extends Activity {
                             break;
                         case "calls":
                             RoleManager role=getSystemService(RoleManager.class);
-                            if(!owner(MainActivity.this)||!db.getBoolean("active",false)){toast("Set up managed app controls first.");break;}
+                            if(!owner(MainActivity.this)||!db.getBoolean("active",false)||!Monitor.visible(MainActivity.this)){toast("Set up visible managed app controls first.");break;}
                             if(!role.isRoleAvailable(RoleManager.ROLE_CALL_REDIRECTION)){toast("Call redirection unavailable on this device.");break;}
                             if(role.isRoleHeld(RoleManager.ROLE_CALL_REDIRECTION)){toast("Outgoing call filtering is enabled.");break;}
                             new AlertDialog.Builder(MainActivity.this).setTitle("Filter outgoing calls?")
@@ -177,23 +186,28 @@ public final class MainActivity extends Activity {
                             String token=m.getString("secret"),device=m.getString("device");
                             if(!token.matches("[a-f0-9]{64}"))return;
                             boolean same=device.equals(db.getString("device",""));
-                            if(!same)Monitor.release(MainActivity.this);
+                            if(!same){stopService(new Intent(MainActivity.this,Monitor.class));if(!Monitor.release(MainActivity.this)){toast("Resolve the previous device’s restrictions before linking again.");return;}}
                             db.edit().putString("secret",token).putString("device",device).apply();
                             if(same&&owner(MainActivity.this)&&db.getBoolean("active",false))monitor();
                             break;
                         case "setup":
                             if(!owner(MainActivity.this)){toast("Device owner provisioning is required on this Android device.");return;}
                             new AlertDialog.Builder(MainActivity.this).setTitle("Enable family controls?")
-                                .setMessage("DoneFirst can suspend eligible apps on this managed device. Enabling controls shares eligible app names and package IDs with your family service so the parent can select apps. With usage access it also sends daily usage minutes for managed apps. A visible monitoring service runs until you unlink this device.")
+                                .setMessage("Only a parent or legal guardian may enable this child’s controls. DoneFirst shares eligible app names and package IDs with your private family account. If a parent sets usage limits, it reads and shares daily minutes for those apps. It can suspend eligible apps while rules are due. DoneFirst displays a persistent notification while monitoring; it never hides monitoring or reads messages. It does not suspend phone, emergency or system navigation apps.")
                                 .setNegativeButton("Cancel",null)
-                                .setPositiveButton("Continue",(d,w)->{
+                                .setPositiveButton("Agree and enable",(d,w)->{
+                                    if(!Monitor.visible(MainActivity.this)){
+                                        if(Build.VERSION.SDK_INT>=33&&!getSystemService(NotificationManager.class).areNotificationsEnabled())requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},26);
+                                        else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
+                                        toast("Enable notifications, then verify as the parent again to turn on controls.");return;
+                                    }
                                     db.edit().putBoolean("active",true).apply();monitor();
                                     startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
                                 }).show();
                             break;
                         case "release":
                             stopService(new Intent(MainActivity.this,Monitor.class));
-                            Monitor.release(MainActivity.this);break;
+                            if(!Monitor.release(MainActivity.this))toast("Some app restrictions could not be removed. Ask the parent to review the managed device.");break;
                     }
                 }catch(Exception e){toast("Could not apply device configuration.");}
             });

@@ -55,7 +55,8 @@ test('two phones share simultaneous notes, installation review, limits, proof an
  const {rid}=await act(p,'save',{rule:{name:'Daily',days:[0,1,2,3,4,5,6],targets:[app],chores:['Tidy'],minutes:60,time:'00:00'}});
  await act(c,'betaMinutes',{app,minutes:30});
  const photo='data:image/jpeg;base64,/9j/AAAA';
- await act(c,'submit',{rid,i:0,photo});await act(c,'betaMinutes',{app,minutes:30});
+ await act(c,'submit',{rid,i:0,photo});
+ await c('act',{op:'betaMinutes',date,kid,app,minutes:30},400);
  const proof=(await p('state')).family.kids[0].daily.work[rid].proofs[0];assert.equal(proof.photo,photo);
  await act(p,'review',{rid,i:0,approve:true,proof:proof.id});
  assert.equal((await c('state')).family.kids[0].daily.work[rid].proofs[0].state,'done');

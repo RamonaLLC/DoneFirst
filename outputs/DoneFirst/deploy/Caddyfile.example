@@ -1,0 +1,9 @@
+# Replace with the verified real domain before use.
+YOUR_VERIFIED_DOMAIN {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:4317 {
+    header_up X-Forwarded-For {remote_host}
+  }
+  # Avoid request bodies or detailed child data in logs. Set actual logging
+  # and retention requirements through the reviewed operator configuration.
+}

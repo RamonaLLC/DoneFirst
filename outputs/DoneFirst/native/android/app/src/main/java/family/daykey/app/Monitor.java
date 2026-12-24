@@ -34,20 +34,33 @@ public final class Monitor extends Service {
     };
     private boolean canFilterCalls(){return getSystemService(RoleManager.class).isRoleHeld(RoleManager.ROLE_CALL_REDIRECTION);}
     private static final String CHANNEL="daykey.controls";
+    private boolean registered=false;
+    static boolean visible(Context c){
+        NotificationManager manager=c.getSystemService(NotificationManager.class);
+        NotificationChannel existing=manager.getNotificationChannel(CHANNEL);
+        return manager.areNotificationsEnabled()&&(existing==null||existing.getImportance()!=NotificationManager.IMPORTANCE_NONE);
+    }
+    static synchronized void pauseControls(Context c){
+        SharedPreferences db=prefs(c);
+        db.edit().putBoolean("active",false).putBoolean("gateCalls",false).remove("cache").remove("last").remove("exempt").commit();
+        try{suspend(c,Collections.emptySet());}catch(Exception ignored){}
+    }
     @Override public IBinder onBind(Intent i){return null;}
     @Override public void onCreate(){
         super.onCreate();
+        if(!owner(this)||!visible(this)){pauseControls(this);stopSelf();return;}
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,"Family controls",NotificationManager.IMPORTANCE_LOW));
         PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
         startForeground(19,new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.key)
-            .setContentTitle("DoneFirst family controls").setContentText("Checking app rules and daily limits").setOngoing(true).setContentIntent(open).build());
+            .setContentTitle("DoneFirst parental monitoring is active").setContentText("Checking selected app usage and applying your parent’s rules").setOngoing(true).setContentIntent(open).build());
         IntentFilter filter=new IntentFilter(Intent.ACTION_PACKAGE_ADDED);filter.addAction(Intent.ACTION_PACKAGE_REMOVED);filter.addDataScheme("package");
         if(Build.VERSION.SDK_INT>=33)registerReceiver(installs,filter,Context.RECEIVER_EXPORTED);
         else registerReceiver(installs,filter);
+        registered=true;
         executor.scheduleWithFixedDelay(this::sync,0,5,TimeUnit.SECONDS);
     }
-    @Override public int onStartCommand(Intent i,int flags,int startId){return START_STICKY;}
-    @Override public void onDestroy(){unregisterReceiver(installs);executor.shutdownNow();timer.shutdownNow();super.onDestroy();}
+    @Override public int onStartCommand(Intent i,int flags,int startId){return visible(this)&&prefs(this).getBoolean("active",false)?START_STICKY:START_NOT_STICKY;}
+    @Override public void onDestroy(){if(registered)unregisterReceiver(installs);executor.shutdownNow();timer.shutdownNow();pauseControls(this);super.onDestroy();}
     private static Set<String> list(JSONArray arr)throws JSONException{
         Set<String> names=new HashSet<>();
         for(int i=0;i<arr.length();i++)names.add(arr.getString(i));
@@ -71,8 +84,12 @@ public final class Monitor extends Service {
         }
         return failures;
     }
-    static synchronized void release(Context c){
-        suspend(c,Collections.emptySet());prefs(c).edit().clear().commit();
+    static synchronized boolean release(Context c){
+        SharedPreferences db=prefs(c);
+        db.edit().putBoolean("active",false).putBoolean("gateCalls",false).remove("cache").remove("last").remove("secret").remove("exempt").commit();
+        try{int failures=suspend(c,Collections.emptySet());if(failures>0)return false;}
+        catch(Exception e){return false;}
+        db.edit().clear().commit();return true;
     }
     private Set<String> eligible(){
         PackageManager pm=getPackageManager();Set<String> packages=new HashSet<>();
@@ -142,13 +159,14 @@ public final class Monitor extends Service {
                     String secret=db.getString("secret",""),raw=db.getString("cache","");
                     long age=System.currentTimeMillis()-db.getLong("last",0);
                     if(secret.isEmpty()||raw.isEmpty()||age<0||age>=86400000L||
-                       !db.getBoolean("active",false)||!owner(this))return;
+                       !db.getBoolean("active",false)||!owner(this)||!visible(this))return;
                     evaluate(new JSONObject(raw),secret);
                 }
             }catch(Exception ignored){status="Android · local schedule error";}
         },Math.max(80L,delay),TimeUnit.MILLISECONDS);
     }
     private synchronized JSONObject evaluate(JSONObject policy,String secret)throws Exception{
+        if(!visible(this)||!prefs(this).getBoolean("active",false))throw new IOException("Visible parent controls are required");
         ZoneId zone=ZoneId.of(policy.getString("zone"));
         ZonedDateTime now=ZonedDateTime.now(zone);
         String date=now.toLocalDate().toString(),clock=now.format(DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT));
@@ -161,11 +179,24 @@ public final class Monitor extends Service {
         boolean skip=same&&policy.optBoolean("skip"),gateCalls=false;
         long sampled=System.currentTimeMillis();
         Set<String> running=new HashSet<>();
-        Map<String,Long> spent=usage(start,sampled,apps,running);
+        // Collect/send usage only for apps explicitly covered by a usage-limit rule.
+        Set<String> tracked=new HashSet<>();Set<String> trackedIds=new HashSet<>();boolean allTracked=false;
+        for(int i=0;i<rules.length();i++){
+            JSONObject r=rules.getJSONObject(i);
+            if(r.optInt("interval",r.optInt("minutes"))<=0)continue;
+            Set<String> ids=list(r.getJSONArray("targets"));
+            if(ids.contains("all")||ids.contains("*"))allTracked=true;else trackedIds.addAll(ids);
+        }
+        for(int i=0;i<catalog.length();i++){
+            JSONObject a=catalog.getJSONObject(i);String pkg=a.optString("pkg");
+            if(apps.contains(pkg)&&(allTracked||trackedIds.contains(a.getString("id"))))tracked.add(pkg);
+        }
+        if(allTracked)tracked.addAll(apps);
+        Map<String,Long> spent=usage(start,sampled,tracked,running);
         int missing=0;
         for(int i=0;i<catalog.length();i++){
             JSONObject a=catalog.getJSONObject(i);String pkg=a.optString("pkg"),id=a.getString("id");
-            if(apps.contains(pkg)){map.put(id,pkg);totals.put(id,spent.getOrDefault(pkg,0L)/60000L);}
+            if(apps.contains(pkg)){map.put(id,pkg);if(tracked.contains(pkg))totals.put(id,spent.getOrDefault(pkg,0L)/60000L);}
             else missing++;
             if(!skip&&apps.contains(pkg)&&("denied".equals(a.optString("review"))||
               ("pending".equals(a.optString("review"))&&policy.optBoolean("hold",true))))locked.add(pkg);
@@ -176,8 +207,9 @@ public final class Monitor extends Service {
         for(int i=0;i<rules.length();i++){
             JSONObject r=rules.getJSONObject(i);
             boolean day=r.getString("once").isEmpty()?list(r.getJSONArray("days")).contains(""+(now.getDayOfWeek().getValue()%7)):date.equals(r.getString("once"));
-            if(!day||skip||(same&&r.getBoolean("done")))continue;
-            if(clock.compareTo(r.getString("time"))<0){
+            boolean photoHold=r.optBoolean("photoHold");
+            if(skip||(!photoHold&&(!day||(same&&r.getBoolean("done")))))continue;
+            if(!photoHold&&clock.compareTo(r.getString("time"))<0){
                 long scheduled=now.toLocalDate().atTime(LocalTime.parse(r.getString("time"))).atZone(zone).toInstant().toEpochMilli();
                 if(scheduled>now.toInstant().toEpochMilli())next=Math.min(next,scheduled);
                 continue;
@@ -186,32 +218,38 @@ public final class Monitor extends Service {
             if(ids.contains("*")||ids.contains("all"))targets.addAll(apps);
             else for(String id:ids)if(map.containsKey(id))targets.add(map.get(id));
             long ms=0;for(String pkg:targets)ms+=spent.getOrDefault(pkg,0L);
-            int limit=r.getInt("minutes");String rid=r.getString("id");
-            boolean due=ms>=limit*60000L||(same&&r.getBoolean("hit"));
-            boolean warn=limit>0&&!due&&(ms>=(limit-30)*60000L||(same&&r.optBoolean("early")));
-            if(warn)warnings.put(rid);
+            int interval=r.optInt("interval",r.getInt("minutes"));
+            int limit=same?r.getInt("minutes"):interval;
+            String rid=r.getString("id"),slot=same?r.optString("slot",rid):rid;
+            if(same)ms+=r.optLong("otherMinutes",0)*60000L;
+            int warnAt=same?r.optInt("warnAt",Math.max(0,limit-30)):Math.max(0,limit-30);
+            boolean reached=ms>=limit*60000L||(same&&r.getBoolean("hit"));
+            boolean due=photoHold||reached;
+            boolean warn=limit>0&&!due&&(ms>=warnAt*60000L||(same&&r.optBoolean("early")));
+            if(warn)warnings.put(slot);
             if(limit>0&&!due){
-                long delta=(warn?limit:limit-30)*60000L-ms;
+                long delta=(warn?limit:warnAt)*60000L-ms;
                 int consuming=0;
                 for(String pkg:targets)if(running.contains(pkg))consuming++;
                 if(delta>0&&consuming>0)next=Math.min(next,sampled+(delta+consuming-1L)/consuming);
             }
-            if(!skip&&limit>0&&(warn||due)){
+            if(!skip&&limit>0&&!photoHold&&(warn||due)){
                 String key=(warn?"warn.":"due.")+rid;
-                if(!date.equals(prefs(this).getString(key,""))){
+                String stamp=date+"."+slot;
+                if(!stamp.equals(prefs(this).getString(key,""))){
                     Notices.send(this,warn?"Time almost up":"Time limit reached",warn?
-                      "Up to "+Math.min(30,limit)+" minutes left. Tap to finish early.":"Tap to complete the required tasks in DoneFirst.",rid,rid.hashCode());
-                    prefs(this).edit().putString(key,date).apply();
+                      "Up to "+Math.min(30,interval)+" minutes left. Tap to finish early.":"Tap to complete the required tasks in DoneFirst.",rid,rid.hashCode());
+                    prefs(this).edit().putString(key,stamp).apply();
                 }
             }
             if(due){
                 if(!skip&&(ids.contains("calls")||ids.contains("all")))gateCalls=true;
                 locked.addAll(targets);
-                if(r.getInt("minutes")>0)hits.put(r.getString("id"));
+                if(limit>0&&reached)hits.put(slot);
             }
         }
         synchronized(Monitor.class){
-            if(!secret.equals(prefs(this).getString("secret","")))throw new IOException();
+            if(!secret.equals(prefs(this).getString("secret",""))||!visible(this)||!prefs(this).getBoolean("active",false))throw new IOException();
             if(skip)locked.clear();
             JSONArray numbers=policy.optJSONArray("numbers");
             prefs(this).edit().putBoolean("gateCalls",gateCalls&&canFilterCalls()&&numbers!=null&&numbers.length()>0)
@@ -226,16 +264,22 @@ public final class Monitor extends Service {
     private void sync(){
         SharedPreferences db=prefs(this);
         String secret=db.getString("secret","");
-        if(secret.isEmpty()||!owner(this)||!db.getBoolean("active",false)){stopSelf();return;}
+        if(secret.isEmpty()||!owner(this)||!db.getBoolean("active",false)||!visible(this)){pauseControls(this);stopSelf();return;}
         HttpsURLConnection conn=null;
         try{
             String cache=db.getString("cache","");
             JSONObject body=new JSONObject().put("status",status);
             if(!cache.isEmpty()){
-                if(System.currentTimeMillis()-db.getLong("last",0)<86400000L)body=evaluate(new JSONObject(cache),secret);
-                else suspend(this,Collections.emptySet());
+                long age=System.currentTimeMillis()-db.getLong("last",0);
+                if(age>=0&&age<86400000L)body=evaluate(new JSONObject(cache),secret);
+                else {
+                    // A lost service or revoked child consent must never strand a device indefinitely.
+                    suspend(this,Collections.emptySet());db.edit().putBoolean("gateCalls",false).apply();
+                    status="Parent policy offline or expired — local restrictions released";
+                }
             }
-            body.put("calls",canFilterCalls());
+            if(!visible(this)){pauseControls(this);stopSelf();return;}
+            body.put("visible",true);body.put("calls",canFilterCalls());
             if(System.currentTimeMillis()-catalogSentAt>60000L)body.put("catalog",catalog());
             conn=(HttpsURLConnection)new URL(WifiEntry.origin(this)+"/api/policy").openConnection();
             WifiEntry.attach(this,conn);
@@ -247,6 +291,7 @@ public final class Monitor extends Service {
             if(code==401){
                 synchronized(Monitor.class){if(secret.equals(db.getString("secret",""))){release(this);stopSelf();}}return;
             }
+            if(code==403){pauseControls(this);stopSelf();return;}
             if(code!=200)return;
             String raw;
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(conn.getInputStream(),StandardCharsets.UTF_8))){

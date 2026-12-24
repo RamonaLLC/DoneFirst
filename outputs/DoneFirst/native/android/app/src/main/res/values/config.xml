@@ -1,4 +1,1 @@
-<resources>
-    <!-- Your own HTTPS service, without a trailing slash. -->
-    <string name="origin" translatable="false">https://donefirst.example.invalid</string>
-</resources>
+<resources/>

@@ -5,7 +5,7 @@ function confirmAction(title,body,action,txt){
   sheet('confirm',title,`<div class="gap"><p>${body}</p><div class="pair">${btn('close',txt==='Cancel chore'?'Keep chore':'Cancel','','secondary')}${btn(action,txt,'','danger')}</div></div>`);
 }
 async function dispatch(action,button){
- const [op,id,arg]=action.split(':');
+ const [op,id,arg,round]=action.split(':');
  if(op.startsWith('chore'))return choreAction(op,id,arg,button);
  switch(op){
   case 'profile':kidId=id;if(demo){demoStore.id=id;who.kid=id;saveDemo()}render();return settings();
@@ -44,7 +44,7 @@ async function dispatch(action,button){
       await act({op:'skip',on:false});return notify('Day pass ended.');
   case 'skipOn':await act({op:'skip',on:true});closeSheet();return notify('Full access until midnight.');
   case 'moreNumbers':$('#numbers').insertAdjacentHTML('beforeend',contactField());return $('#numbers input:last-child').focus();
-  case 'moreChores':$('#choreFields').insertAdjacentHTML('beforeend',choreField($('#choreFields .accessChore').length));return $('#choreFields .accessChore:last-child [name=chore]').focus();
+  case 'moreChores':$('#choreFields').insertAdjacentHTML('beforeend',choreField($$('#choreFields .accessChore').length));return $('#choreFields .accessChore:last-child [name=chore]').focus();
   case 'emergency':{
     $('#safety').innerHTML=`<b>Add a trusted adult’s full number</b>${contactField()}${btn('saveNumber','Save emergency number','Check','secondary')}<small>Emergency services are always exempt.</small>`;
     return $('#safety input').focus();
@@ -67,7 +67,7 @@ async function dispatch(action,button){
   }
   case 'choose':return sheet('choose','Choose a child',`<div class="gap"><div>${family.kids.map(p=>`<button class="line" data-do="pick:${p.id}"><div class="profile">${avatar(p)}</div><b class="flex">${esc(p.name)}</b>${icon(p.id===k.id?'Check':'ChevronRight')}</button>`).join('')}</div>${btn('addKid','Add child','Plus','secondary')}</div>`);
   case 'pick':kidId=id;if(demo){demoStore.id=id;who.kid=id;saveDemo()}return go(['rules','newapps','chores','family'].includes(page)?page:'home');
-  case 'addKid':case 'rename':return sheet(op,id?'Rename child':'Add child',form('kidForm',`<input type="hidden" name="id" value="${id||''}">${input('Child’s nickname','name','Name',26,family.kids.find(p=>p.id===id)?.name,'required')}${submit(id?'Save name':'Add child')}`));
+  case 'addKid':case 'rename':return sheet(op,id?'Rename child':'Add child',form('kidForm',`<input type="hidden" name="id" value="${id||''}">${releaseMode&&!id?'<p class="hint">A separate verified parent consent code is required for each new child. Obtain it from DoneFirst before entering child information.</p>'+input('Verified consent code','consentCode','One-use code',48,'','required type="password" autocomplete="off"')+choice('guardian','yes','I am this child’s parent or legal guardian.',false):input('Child’s nickname','name','Nickname',26,family.kids.find(p=>p.id===id)?.name,'required')}${submit(id?'Save name':'Add child')}`));
   case 'filter':if(!id)return sheet('filter','App access',`<div class="gap">${['all','locked','open'].map((x,i)=>btn('filter:'+x,['All apps','Locked apps','Open apps'][i],filter===x?'Check':'',filter===x?'soft':'secondary')).join('')}</div>`);
    filter=id;closeSheet();return render();
   case 'addApp':return addApp();
@@ -83,6 +83,7 @@ async function dispatch(action,button){
   }
   case 'new':return editor();
   case 'assign':return editor('',id);
+  case 'limit':return editor('',id,true);
   case 'edit':return editor(id);
   case 'toggle':await act({op:'toggle',rid:id});return notify('Rule updated.');
   case 'remove':return confirmAction('Delete rule?','This removes its tasks and any pending photos. Other active rules will still apply.','delete:'+id,'Delete');
@@ -90,18 +91,19 @@ async function dispatch(action,button){
   case 'review':return review(id);
   case 'decision':{
     const x=pending.find(x=>x.id===id);
-    if(!x)throw Error('That submission has changed.');
-    await act({op:'review',proof:id,rid:x.rid,i:x.i,approve:arg==='yes',note:$('[name=note]').value},x.person.id);
+    if(!x)throw Error('That photo has changed.');
+    await act({op:'review',proof:id,rid:x.rid,i:x.i,round:x.round,approve:arg==='yes',note:$('[name=note]').value},x.person.id);
     closeSheet();return notify(arg==='yes'?'Chore approved.':'Sent back for another try.');
   }
-  case 'task':return task(id,Number(arg));
-  case 'complete':await act({op:'complete',rid:id,i:Number(arg)});closeSheet();return notify('Chore marked done.');
-  case 'submit':await act({op:'submit',rid:id,i:Number(arg),photo:photoData});photoData='';closeSheet();return notify('Photo sent for approval.');
-  case 'start':session={...await act({op:'start',rid:id}),rid:id,answers:[],index:0,pass:k.rules.find(r=>r.id===id).quiz.pass};return question();
+  case 'task':return task(id,Number(arg),Number(round));
+  case 'complete':await act({op:'complete',rid:id,i:Number(arg),round:Number(round)});closeSheet();return notify('Chore marked done.');
+  case 'submit':await act({op:'submit',rid:id,i:Number(arg),round:Number(round),photo:photoData});photoData='';closeSheet();return notify('Photo sent for approval.');
+  case 'start':session={...await act({op:'start',rid:id,round:Number(arg)}),rid:id,round:Number(arg),answers:[],index:0,pass:k.rules.find(r=>r.id===id).quiz.pass};return question();
   case 'answer':session.answers[session.index]=Number(id);return question();
   case 'prev':session.index--;return question();
   case 'next':return nextQuestion();
   case 'account':return accountSheet(id);
+  case 'eraseChild':return accountSheet('eraseChild',id);
   case 'recover':return recoverForm();
   case 'logout':await api('logout');return clearSession();
   case 'revoke':return confirmAction('Unlink device?','This installation will lose access at its next sync. Local controls may remain until the device checks in.','unlink:'+id,'Unlink');
@@ -132,8 +134,10 @@ async function submitForm(el){
  if(el.id==='login'){
   if(data.mode==='child'&&!data.kid){
     const {kids}=await api('children',data);
+    Core.need(kids.length,'No consent-approved children are available. Use the parent dashboard first.');
     return sheet('enroll','Who uses this device?',form('enrollForm',`<p class="sub">This installation will only show the selected child’s tasks and apps. Do not save your password on a child’s device.</p>${select('kid','Child profile',kids.map(p=>[p.id,esc(p.name)]),'')}${submit('Link device','Link')}`));
   }
+  if(releaseMode&&data.mode==='signup')Core.need(data.guardian==='yes','Confirm that you are the parent or legal guardian.');
   await api(data.mode==='signup'?'signup':'login',{...data,zone});page='menu';kidId='';return refresh(true);
  }
  if(el.id==='enrollForm'){
@@ -142,12 +146,13 @@ async function submitForm(el){
  }
  if(el.id==='verifyForm'){
    const release=panel==='release';
-   await api('verify',{...data,release});closeSheet();
+   await api('verify',{...data,release,enableControls:!release});closeSheet();
    if(release){if(native())nativeCall('release');who=null;bridgeReady=false;page='home';return login()}
    nativeCall('setup',{app:data.app||''});return;
  }
  if(el.id==='kidForm'){
-   const result=await act({op:data.id?'rename':'addKid',name:data.name},data.id||k.id);
+   if(releaseMode&&!data.id)Core.need(data.guardian==='yes','Confirm that you are the parent or legal guardian.');
+   const result=await act({op:data.id?'rename':'addKid',name:data.name,consentCode:data.consentCode,guardian:data.guardian},data.id||k?.id||'');
    if(result.kid){go('family');return dispatch('profile:'+result.kid)}
    return closeSheet();
  }
@@ -159,7 +164,7 @@ async function submitForm(el){
    closeSheet();return notify('Settings saved.');
  }
  if(el.id==='editorForm'){
-   const rows=data.type==='quiz'?[]:$('#choreFields .accessChore').map(row=>({
+   const rows=data.type==='quiz'?[]:$$('#choreFields .accessChore').map(row=>({
      title:row.querySelector('[name=chore]').value.trim(),photo:row.querySelector('[name=photoRequired]').checked
    })).filter(x=>x.title);
    const chores=rows.map(x=>x.title),chorePhotos=rows.map(x=>x.photo);
@@ -167,7 +172,7 @@ async function submitForm(el){
    const quiz=data.type==='chores'?null:{difficulty:+data.difficulty,count:+data.count,pass:+data.pass,subjects:all('subjects')};
    const minutes=data.trigger==='usage'?Number(data.hours)*60+Number(data.minutes):0;
    Core.need(data.trigger!=='usage'||minutes>0,'Usage must be at least one minute.');
-   const rule={name:data.name.trim()||chores[0]?.slice(0,60)||quiz.subjects.join(' + ')+' test',targets:data.all?['all']:all('apps'),chores,chorePhotos,quiz,once:data.repeat==='today',days:data.repeat==='custom'?all('days').map(Number):Core.allDays,minutes,time:data.trigger==='time'?data.time:'00:00'};
+   const rule={name:data.name.trim()||chores[0]?.slice(0,60)||quiz.subjects.join(' + ')+' test',targets:data.all?['all']:all('apps'),chores,chorePhotos,quiz,once:data.repeat==='today',days:data.repeat==='custom'?all('days').map(Number):Core.allDays,minutes,repeatUsage:minutes>0&&fd.has('repeatUsage'),time:data.trigger==='time'?data.time:'00:00'};
    const result=await act({op:'save',rid:data.rid,rule});
    closeSheet();return notify(v.entries.find(x=>x.rule.id===result.rid)?.locked?'Rule active. Tasks are due now.':'Rule saved.');
  }
@@ -179,7 +184,7 @@ async function runAction(fn,el){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b){e.preventDefault();runAction(()=>dispatch(b.dataset.do,b))}});
 document.addEventListener('submit',e=>{e.preventDefault();runAction(()=>submitForm(e.target),e.target)});
-document.addEventListener('input',e=>{if(e.target.name==='difficulty')updateEditor();if(panel==='planner')updatePlan()});
+document.addEventListener('input',e=>{if(panel==='editor'&&['difficulty','hours','minutes'].includes(e.target.name))updateEditor();if(panel==='planner')updatePlan()});
 document.addEventListener('change',e=>{
  if(e.target.id==='portraitFile')runAction(()=>savePortrait(e.target));
  else if(e.target.name==='recipient'&&panel==='notes')$('#noteHistory').innerHTML=noteCards(kidFor(e.target.value).notes||[],true);
