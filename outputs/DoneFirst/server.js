@@ -36,8 +36,14 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
   try{verify(db)}catch(err){db.close();clearInterval(updates);throw err;}
   const notifyFamily=(id,kid)=>notify(query('SELECT address FROM push JOIN sessions USING(device) WHERE fid=? AND kid=? AND expires>?').all(id,kid,time()).map(p=>p.address));
   const notifyParents=(id,fam,prev)=>{
-    const fresh=fam.alerts?.[0];
-    if(fresh&&fresh.id!==prev)notify(query('SELECT address FROM push JOIN sessions USING(device) WHERE fid=? AND kid IS NULL AND expires>?').all(id,time()).map(p=>p.address),fresh.type);
+    const types=new Set();
+    for(const event of fam.alerts||[]){
+      if(event.id===prev)break;
+      types.add(event.type);
+    }
+    if(!types.size)return;
+    const recipients=query('SELECT address FROM push JOIN sessions USING(device) WHERE fid=? AND kid IS NULL AND expires>?').all(id,time()).map(p=>p.address);
+    for(const type of types)notify(recipients,type);
   };
   const frontend=readFileSync(join(__dirname,'index.html'),'utf8').replace('</head>',
     '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-192.png"></head>');
@@ -184,8 +190,9 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
       const who={role,kid:auth.kid,device:auth.device};
       const prior=fam.alerts?.[0]?.id;
       if(url==='/api/notices'&&agent&&parent){
-        const item=fam.alerts?.find(n=>!n.read);
-        return reply(item?{id:item.id,type:item.type}:{});
+        const unread=(fam.alerts||[]).filter(n=>!n.read).map(({id,type})=>({id,type}));
+        // Only identifiers and kinds leave the parent session. Older clients use the first two fields.
+        return reply(unread.length?{...unread[0],items:unread}:{});
       }
       if(url==='/api/register'&&parent){
         need(typeof body.push==='string'&&/^[0-9a-f]{32,256}$/.test(body.push));
@@ -253,7 +260,7 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
         need(JSON.stringify(fam).length<16000000,'Review existing photo submissions before uploading more.');
         save(fid,fam);
         notifyParents(fid,fam,prior);
-        if(['save','remove','toggle','grade','complete','review','addApp','settings','skip','decision'].includes(body.op))notifyFamily(fid,body.kid);
+        if(['save','remove','toggle','grade','complete','returnCompletion','review','addApp','settings','skip','decision'].includes(body.op))notifyFamily(fid,body.kid);
         return reply(result||{});
       }
       return reply({error:'Action unavailable.'},403);

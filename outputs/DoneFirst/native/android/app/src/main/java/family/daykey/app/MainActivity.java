@@ -17,14 +17,19 @@ public final class MainActivity extends Activity {
     private WebView page;
     private ValueCallback<Uri[]> result;
     private boolean preview;
-    private void openRule(Intent intent){
+    private void openNotification(Intent intent){
+        String notice=intent.getStringExtra("notice");
+        if(!preview&&notice!=null&&notice.matches("[a-f0-9]{24}")){
+            page.evaluateJavascript("window.openDoneFirstNotice && window.openDoneFirstNotice('"+notice+"')",null);
+            intent.removeExtra("notice");
+        }
         String id=intent.getStringExtra("rule");
         if(!preview&&id!=null&&id.matches("[a-f0-9]{24}")){
             page.evaluateJavascript("window.openDoneFirstLimit && window.openDoneFirstLimit('"+id+"')",null);
             intent.removeExtra("rule");
         }
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);openRule(intent);}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);openNotification(intent);}
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("daykey",MODE_PRIVATE); }
     static boolean owner(Context c) {
         return c.getSystemService(DevicePolicyManager.class).isDeviceOwnerApp(c.getPackageName());
@@ -63,7 +68,7 @@ public final class MainActivity extends Activity {
             @Override public void onReceivedHttpError(WebView view,WebResourceRequest request,WebResourceResponse response){
                 if(wifi&&!preview&&request.isForMainFrame()&&response.getStatusCode()==403)showLinkError();
             }
-            @Override public void onPageFinished(WebView view,String address){if(url.equals(address))openRule(getIntent());}
+            @Override public void onPageFinished(WebView view,String address){if(url.equals(address))openNotification(getIntent());}
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r) {
                 String target=r.getUrl().toString();
                 if(url.equals(target))return false;

@@ -114,7 +114,8 @@ test('standalone chores reach linked devices immediately and survive server rest
 });
 
 test('linked devices sync no-photo completion and unlock only the intended rule',async ctx=>{
- const f=await fixture(ctx),device=await f.kid('agent');
+ const f=await fixture(ctx),device=await f.kid('agent'),digest=await f.parent('agent');
+ await f.parent('register',{push:'c'.repeat(64)});
  const policy=()=>f.agent('policy',{},200,device.secret);
  const {app}=await f.edit('addApp',{name:'Puzzle',pkg:'org.example.puzzle',style:'game'});
  const {rid}=await f.edit('save',{rule:{name:'Tidy',targets:[app],days:require('../core').allDays,chores:['Tidy'],chorePhotos:[false],minutes:0,time:'00:00'}});
@@ -129,5 +130,25 @@ test('linked devices sync no-photo completion and unlock only the intended rule'
  const {family}=await f.parent('state');
  a.equal(family.chores.items[0].state,'done');
  a.equal(family.kids[0].daily.work[rid].proofs[0].state,'done');
- a.deepEqual(family.alerts.map(n=>n.type),['unlock']);
+ a.deepEqual(family.alerts.map(n=>n.type),['completion','unlock','completion']);
+ const [access,unlock,house]=family.alerts;
+ a(f.notices.some(n=>n.type==='completion'));a(f.notices.some(n=>n.type==='unlock'));
+ const events=await f.agent('notices',{},200,digest.secret);
+ a.equal(events.id,access.id);
+ a.deepEqual(events.items,family.alerts.map(({id,type})=>({id,type})));
+ await f.edit('read',{id:access.id});
+ a.equal((await f.agent('notices',{},200,digest.secret)).id,unlock.id);
+ await f.act('returnCompletion',{completionId:access.completionId},400);
+ await f.edit('returnCompletion',{completionId:house.completionId,note:'Check the sink.'});
+ a(!(await policy()).rules[0].locked);
+ await f.edit('returnCompletion',{completionId:access.completionId,note:'Try again.'});
+ await f.restart();
+ const rules=(await policy()).rules;
+ a(!rules[0].done&&rules[0].locked);
+ const child=(await f.kid('state')).family;
+ a.equal(child.chores.items[0].state,'retry');a.equal(child.chores.items[0].note,'Check the sink.');
+ a.equal(child.kids[0].daily.work[rid].proofs[0].note,'Try again.');
+ await f.act('complete',{rid,i:0});
+ await f.edit('returnCompletion',{completionId:access.completionId},400);
+ a(!(await policy()).rules[0].locked);
 });

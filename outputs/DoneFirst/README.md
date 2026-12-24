@@ -1,10 +1,19 @@
-# DoneFirst 0.7
+# DoneFirst 0.8
 
 [Android setup](ANDROID.md) · [Wi-Fi connection](WIFI.md) · [Developer guide](BUILD.md)
 
 DoneFirst helps families manage app access and household chores. Use **App Access** to set rules for selected apps, **Chores** to assign household tasks, and **Family Management** to update child profiles and devices.
 
-## New in 0.7
+## New in 0.8
+
+Parents get a notification when a child marks a chore done without a photo. Tap the notification or open the completed chore to review it. **Keep done** leaves the completion in place. **Send back** lets you add a note and reopens only that chore. The child can use **Mark done** again after finishing the work.
+
+- In **App Access**, sending back a chore blocks the linked apps on the next device sync, including when the child completed it ahead of a time limit. Other completed chores and tests stay complete. A day pass or paused rule still takes precedence. App Access completions expire at the daily reset.
+- In **Chores**, a returned assignment stays open until its cutoff. After that, a parent can choose **Mark missed**. Household assignments have no linked apps.
+- To mute these alerts, open **Family settings → Parent notifications** and turn off **Chores marked done without a photo**. Completed chores remain available for review.
+- In a fresh sample family, open the bell and choose Mia’s **Feed Pepper** completion to try it.
+
+## Parent controls
 
 - **Require photo** is on by default for each chore in **Chores** and **App Access**. Turn it off for any chore a child can finish by tapping **Mark done**. A rule can mix both types of chores with a test. The apps open once all active requirements are complete.
 

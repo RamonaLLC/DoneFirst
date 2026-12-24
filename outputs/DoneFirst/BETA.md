@@ -1,6 +1,6 @@
 # DoneFirst private browser beta
 
-These instructions describe the 0.7 browser build. The earlier hosted link may still serve an older version until the site owner deploys this update.
+These instructions describe the 0.8 browser build. The earlier hosted link may still serve an older version until the site owner deploys this update.
 
 [Open the private beta](https://donefirst-family-beta-qd3pb0g.bladedzebra1024.chatgpt.site) or scan the code below. The QR contains only this address. You can also find it in **Testing guide** inside DoneFirst.
 

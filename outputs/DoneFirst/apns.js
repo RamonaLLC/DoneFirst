@@ -23,7 +23,7 @@ module.exports=function wake(devices,type){
         'apns-topic':APNS_TOPIC,'apns-push-type':type?'alert':'background','apns-priority':type?'10':'5','apns-collapse-id':'daykey-'+(type||'policy'),'apns-expiration':'0'});
       req.on('response',h=>{if(h[':status']!==200)console.warn('APNs returned',h[':status']);});
       req.on('error',()=>console.warn('APNs request failed'));req.resume();
-      const body={install:'New app detected.',test:'Test results are ready.',photo:'A chore photo needs review.',unlock:'App access unlocked.'}[type];
+      const body={install:'New app detected.',test:'Test results are ready.',photo:'A chore photo needs review.',completion:'A chore was marked done without a photo.',unlock:'App access unlocked.'}[type];
       req.end(JSON.stringify({aps:body?{alert:{title:'DoneFirst',body},sound:'default'}:{'content-available':1}}));
     }
     session.close();

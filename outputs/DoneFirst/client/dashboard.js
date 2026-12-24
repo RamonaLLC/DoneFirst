@@ -1,4 +1,11 @@
 function render(){
+  if(panel.startsWith('completion:')){
+    const [,person,id,late]=panel.split(':');
+    const found=isParent()&&Core.findCompletion(family,kidFor(person),id);
+    if(!found||String(!!found.item&&Chores.expired(found.item,t))!==late){
+      closeSheet();if(!working)notify('This completion has changed. Check the updated chore.');
+    }
+  }
   if(panel.startsWith('choreTask:')){
     const [,id,state,proof,mode]=panel.split(':');
     const row=family.chores?.items.find(x=>x.id===id);
@@ -68,7 +75,7 @@ function taskRow(task){
   const {state,rid,i,title,type}=task;
   const r=k.rules.find(r=>r.id===rid),isTest=type==='quiz',ico=isTest?(r.quiz.subjects.length>1?'BookOpen':({Math:'Calculator',Science:'FlaskConical',Reading:'BookOpen',Geography:'Globe'})[r.quiz.subjects]):/bed/i.test(title)?'BedDouble':/feed|walk/i.test(title)?'PawPrint':/toy/i.test(title)?'Shapes':'ClipboardCheck';
   const sym={done:'CircleCheck',pending:'Clock3',todo:'Circle',retry:'RotateCcw'}[state];
-  const desc=state==='pending'?'Waiting for approval':state==='done'?'Completed':state==='retry'?'Needs another try':task.early?'Available early':isTest?'Level '+Core.levelOf(r.quiz)+' · '+r.quiz.count+' questions':appNames(r);
+  const desc=state==='pending'?'Waiting for approval':state==='done'?task.photoRequired===false?'Done without a photo':'Completed':state==='retry'?'Sent back':task.early?'Available early':isTest?'Level '+Core.levelOf(r.quiz)+' · '+r.quiz.count+' questions':appNames(r);
   return `<button class="line taskLine ${state==='done'?'complete':'incomplete'}" data-do="task:${rid}:${i}">${tile(ico,isTest?'violet':i%2?'mint':'yellow')}<div class="text"><b>${esc(title)}</b><small>${esc(desc)}${!isTest&&['todo','retry'].includes(state)?task.photoRequired?' · Photo required':' · No photo needed':''}</small></div>${!isParent()&&['retry','todo'].includes(state)?pill('Start','ArrowRight','orange'):icon(sym,21,'status '+state)}</button>`;
 }
 function taskList(){

@@ -79,6 +79,8 @@ The service checks the age of `quiz-data.json` at startup and hourly. Once the f
 
 The in-app bell keeps up to 80 recent parent events. Choose a child under **Family Management** for family-wide notification preferences. Enable native notifications on each receiving device. Parent notifications can combine several events. Android uses an in-app sync and a best-effort 15-minute background job. iOS can receive APNs alerts with the environment values above. Devices may delay delivery. On each child device, enable **Allow time alerts**. A warning opens the matching daily tasks for the final 30 minutes of usage, or from the start for a shorter limit. Early photo work still needs approval. Use a separate rule for a different limit.
 
+Photo-free completions have a unique ID per attempt. Only a parent can return the matching completion. The server rejects an older ID after a retry, replacement rule or daily reset of App Access. Android receives opaque event IDs and types through the parent digest and opens the review only in the authenticated parent session. The bell and device alerts use the same family notification preferences.
+
 ## Household chores
 
 Saving a plan creates assignments per child, day and occurrence in the family time zone. The server checks the current plan revision, parent and child permissions, cutoff and photo identifier. With **Require photo** off, the server allows the assigned child to mark the chore done directly. The default for older assignments and rules is to require a photo. An on-time submission stays pending after its deadline. Declining a late review closes that occurrence. Changes to household chores never change app lock state.

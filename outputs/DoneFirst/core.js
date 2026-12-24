@@ -20,7 +20,7 @@ const Core = (() => {
   const channels=[{id:'calls',name:'Calls',style:'calls'},{id:'texts',name:'Texts',style:'texts'}];
   const comm=r=>r.targets.some(x=>['all','calls','texts'].includes(x));
   const wide=r=>r.targets.includes('all')||r.targets.includes('*');
-  const defaults={photo:true,test:true,unlock:true,install:true};
+  const defaults={photo:true,completion:true,test:true,unlock:true,install:true};
   const levelOf=q=>q.difficulty||({Easy:2,Medium:5,Hard:9}[q.level]||5);
   const gradeOf=k=>k.grade??Math.max(0,Math.min(12,(k.age||10)-5));
   function kid(name,color=0) {return {id:makeId(),name:clean(name,26),color,apps:[],rules:[],daily:null,age:10,grade:null,numbers:[],hold:true};}
@@ -56,6 +56,16 @@ const Core = (() => {
       k.rules=k.rules.filter(r=>!r.once||r.once>=t.date);
       if(before.length)reportUnlocked(fam,k,t,before);
       changed=true;
+    }
+    // Assign stable IDs to work completed before photo-free reviews were introduced.
+    for(const k of fam.kids)for(const r of k.rules){
+      const work=k.daily.work[r.id];
+      if(!work)continue;
+      for(const [i,entry] of Object.entries(work.proofs)){
+        if(entry.state==='done'&&r.chorePhotos?.[i]===false&&!entry.completionId){
+          entry.completionId=makeId();changed=true;
+        }
+      }
     }
     return chores.roll(fam,t,{makeId})||changed;
   }
@@ -123,9 +133,42 @@ const Core = (() => {
     }
     for (const k of copy.kids) for(const w of Object.values(k.daily.work)) {
       delete w.challenge;
-      if(role==='child') for(const proof of Object.values(w.proofs)) delete proof.photo;
+      if(role==='child') for(const proof of Object.values(w.proofs)){delete proof.photo;delete proof.completionId;}
     }
     return copy;
+  }
+  // The ID belongs to a single completion, never to a reusable chore or a day.
+  function findCompletion(fam,k,id){
+    if(!k||typeof id!=='string'||!id)return;
+    const item=fam.chores?.items.find(x=>x.kid===k.id&&x.state==='done'&&x.photoRequired===false&&x.completionId===id);
+    if(item)return {item};
+    for(const rule of k.rules){
+      const work=k.daily.work[rule.id];
+      if(!work)continue;
+      const i=rule.chores.findIndex((_,i)=>rule.chorePhotos?.[i]===false&&work.proofs[i]?.state==='done'&&work.proofs[i].completionId===id);
+      if(i!==-1)return {rule,i,proof:work.proofs[i]};
+    }
+  }
+  function returnCompletion(fam,k,a,t){
+    const found=findCompletion(fam,k,a.completionId);
+    need(found,'This completion has changed. Check the latest chore before sending it back.');
+    const note=String(a.note||'').trim().slice(0,120);
+    const {item,rule,i}=found;
+    if(item){
+      const late=chores.expired(item,t);
+      need(!late||a.acceptMissed===true,'The deadline passed. Reopen the chore to mark it missed.');
+      item.state=late?'missed':'retry';
+      item.note=note;
+      delete item.completed;delete item.completionId;
+    }else{
+      need(k.daily.date===t.date,'A new day has started. Check today’s tasks.');
+      k.daily.work[rule.id].proofs[i]={state:'retry',note};
+      // A returned early completion becomes due now. Explicit passes and pauses still win.
+      if(rule.minutes)k.daily.hits[rule.id]=true;
+    }
+    const alert=fam.alerts?.find(n=>n.type==='completion'&&n.completionId===a.completionId&&n.kid===k.id);
+    if(alert){alert.read=true;alert.returned=true;}
+    return {missed:item?.state==='missed',locked:!!rule&&evaluate(k,rule,t).locked};
   }
   function change(fam,who,a,t,generate) {
     const parent=who.role==='parent';
@@ -167,7 +210,8 @@ const Core = (() => {
         return;
       }
       case 'skip':k.daily.skip=!!a.on;return;
-      case 'read':for(const item of fam.alerts||[])item.read=true;return;
+      case 'read':for(const item of fam.alerts||[])if(!a.id||a.id===item.id)item.read=true;return;
+      case 'returnCompletion':return returnCompletion(fam,k,a,t);
       case 'decision':{
         const app=k.apps.find(x=>x.id===a.app);
         need(app?.review,'This app has already been approved.');
@@ -221,7 +265,7 @@ const Core = (() => {
       need(Number.isInteger(a.i)&&!!r.chores[a.i]&&!['done','pending'].includes(w.proofs[a.i]?.state),'This chore was already submitted.');
       if(a.op==='complete'){
         need(who.role==='child'&&r.chorePhotos?.[a.i]===false,'This chore needs a photo for approval.');
-        w.proofs[a.i]={state:'done',at:t.time};return;
+        w.proofs[a.i]={state:'done',at:t.time,completionId:makeId()};return;
       }
       need(r.chorePhotos?.[a.i]!==false,'This chore does not need a photo. Reopen it to mark it done.');
       need(typeof a.photo==='string' && a.photo.length<495000 && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(a.photo),'Choose a smaller photo.');
@@ -253,9 +297,13 @@ const Core = (() => {
       if(a.op==='submit')push(fam,k,t,'photo',k.name+' sent a photo for “'+rule.chores[a.i]+'”.');
       if(a.op==='grade')push(fam,k,t,'test',k.name+(result.passed?' passed ':' finished ')+rule.quiz.subjects.join(' + ')+' · '+result.score+'/'+result.total+'.');
       if(before.length)reportUnlocked(fam,k,t,before);
+      if(a.op==='complete'){
+        const {completionId}=k.daily.work[rule.id].proofs[a.i];
+        push(fam,k,t,'completion',k.name+' marked “'+rule.chores[a.i]+'” done without a photo.',{completionId});
+      }
     }
     return result;
   }
-  return {clock,roll,rule,view,evaluate,used,scope,apply,kid,subjects,allDays,weekdays,makeId,need,clean,levelOf,gradeOf,comm,wide,channels,defaults,discover,push};
+  return {clock,roll,rule,view,evaluate,used,scope,apply,kid,subjects,allDays,weekdays,makeId,need,clean,levelOf,gradeOf,comm,wide,channels,defaults,discover,push,findCompletion};
 })();
 if(typeof module!=='undefined') module.exports=Core;

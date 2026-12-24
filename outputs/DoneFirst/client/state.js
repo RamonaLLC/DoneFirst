@@ -37,13 +37,14 @@ function freshDemo(){
   const test=(subject,level='Easy')=>({subjects:[subject],count:5,pass:80,level});
   for(const person of f.kids){
     person.apps=apps.map(([name,style],i)=>({id:'app'+i,name,style}));
-    const add=(name,ix,chores,quiz=null,minutes=0)=>{
-      const r=Core.rule(person,{targets:ix.map(i=>'app'+i),days:Core.allDays,time:'00:00',name,minutes,chores,quiz},now);
+    const add=(name,ix,chores,quiz=null,minutes=0,chorePhotos)=>{
+      const r=Core.rule(person,{targets:ix.map(i=>'app'+i),days:Core.allDays,time:'00:00',name,minutes,chores,chorePhotos,quiz},now);
       person.rules.push(r);return person.daily.work[r.id]={proofs:{}};
     };
     if(person===m){
-      const w=add('Morning routine',[0,2],['Make the bed','Feed Pepper'],test('Math','Medium'));
-      w.proofs[0]={state:'pending',photo:'sample',id:'sample',at:now.time};w.proofs[1]={state:'done'};
+      const w=add('Morning routine',[0,2],['Make the bed','Feed Pepper'],test('Math','Medium'),0,[true,false]);
+      w.proofs[0]={state:'pending',photo:'sample',id:'sample',at:now.time};
+      Core.apply(f,{role:'child',kid:m.id},{op:'complete',kid:m.id,rid:m.rules[0].id,i:1,date:now.date},now);
       add('Video time',[1],['Put toys away']);
       const science=add('Music break',[3],[],test('Science'));science.passed=true;science.score=5;
       add('Puzzle break',[4],[],test('Reading'),60);

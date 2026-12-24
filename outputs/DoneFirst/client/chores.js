@@ -42,9 +42,9 @@ function hub(){
 }
 function choreRow(item){
  const p=kidFor(item.kid),state=item.state;
- const status=state==='todo'&&item.due>t.date?'Upcoming':{todo:'To do',pending:'In review',retry:'Try again',done:item.photoRequired===false?'Done':'Approved',missed:'Missed',cancelled:'Canceled'}[state];
+ const status=state==='todo'&&item.due>t.date?'Upcoming':{todo:'To do',pending:'In review',retry:'Sent back',done:item.photoRequired===false?'Done':'Approved',missed:'Missed',cancelled:'Canceled'}[state];
  const detail=Chores.open(item)?dueText(item.due,item.cutoff):state==='pending'?'Sent '+shortDate(item.sent.slice(0,10))+' · '+formatTime(item.sent.slice(-5)):shortDate(item.due);
- return `<button class="line" data-do="choreTask:${item.id}"><div class="profile">${avatar(p)}</div><div class="text"><b>${taskTitle(item)}</b><small>${esc(p.name)} · ${detail}${Chores.open(item)?item.photoRequired===false?' · No photo needed':' · Photo required':''}</small></div>${pill(status,'',state==='done'?'green':state==='pending'?'gold':state==='cancelled'?'':'orange')}</button>`;
+ return `<button class="line" data-do="choreTask:${item.id}"><div class="profile">${avatar(p)}</div><div class="text"><b>${taskTitle(item)}</b><small>${esc(p.name)} · ${detail}${Chores.open(item)?item.photoRequired===false?' · No photo needed':' · Photo required':state==='done'&&item.photoRequired===false?' · No photo':''}</small></div>${pill(status,'',state==='done'?'green':state==='pending'?'gold':state==='cancelled'?'':'orange')}</button>`;
 }
 function choreGroup(title,list){
  return list.length?`<section class="panel">${head(title,pill(list.length))}<div class="list">${list.map(choreRow).join('')}</div></section>`:'';

@@ -1,5 +1,5 @@
 const gradeName=n=>n===0?'Kindergarten':'Grade '+n;
-const notificationKinds={photo:'Chore photos submitted',test:'Tests finished or passed',unlock:'Apps unlocked',install:'New apps installed'};
+const notificationKinds={photo:'Chore photos submitted',completion:'Chores marked done without a photo',test:'Tests finished or passed',unlock:'Apps unlocked',install:'New apps installed'};
 const newFor=p=>p.apps.filter(a=>a.review);
 const alertCount=()=>isParent()?(family.alerts||[]).filter(n=>!n.read).length:timeAlerts().length;
 const timeAlerts=()=>k.daily.skip?[]:v.entries.filter(e=>e.rule.minutes&&!e.done&&e.available);
@@ -75,7 +75,11 @@ function bindSuggestionPanel(){
 }
 function learningText(age,grade){return (grade==null?'Estimated US grade · ':'Selected · ')+gradeName(grade??Math.max(0,Math.min(12,age-5)))+(age<13?' · Hints for children under 13':' · No hints');}
 function notifications(){
- const rows=isParent()?(family.alerts||[]).map(n=>`<button class="line" data-do="openAlert:${n.id}">${tile(({test:'BookOpen',photo:'Camera',install:'Download',unlock:'LockKeyholeOpen'})[n.type],n.read?'':'mint')}<div class="text"><b>${esc(n.text)}</b><small>${n.date===t.date?'Today':n.date} · ${formatTime(n.time)}${n.read?'':' · New'}</small></div>${icon('ChevronRight',17)}</button>`).join(''):timeAlerts().map(e=>timeBanner(e)).join('');
+ const rows=isParent()?(family.alerts||[]).map(n=>{
+   const glyph={test:'BookOpen',photo:'Camera',completion:'ClipboardCheck',install:'Download',unlock:'LockKeyholeOpen'}[n.type];
+   const action=n.type!=='completion'?'':n.returned?' · Returned':Core.findCompletion(family,kidFor(n.kid),n.completionId)?' · Review chore':' · Closed';
+   return `<button class="line" data-do="openAlert:${n.id}">${tile(glyph,n.read?'':'mint')}<div class="text"><b>${esc(n.text)}</b><small>${n.date===t.date?'Today':n.date} · ${formatTime(n.time)}${n.read?'':' · New'}${action}</small></div>${icon('ChevronRight',17)}</button>`;
+ }).join(''):timeAlerts().map(e=>timeBanner(e)).join('');
  sheet('alerts','Notifications',`<div class="gap">${isParent()?`<div class="spread">${link('settings:notifications','Preferences','Settings2')}${link('read','Mark all read','CheckCheck')}</div>`:''}<div>${rows||empty('Bell','All caught up','Activity and time-limit alerts appear here.')}</div></div>`);
 }
 const playInfo={
@@ -130,12 +134,20 @@ function openDue(rid){
 }
 function announce(){
  if(isParent()){
-    const latest=family.alerts?.[0];
-    if(latest&&!latest.read&&lastAlert&&lastAlert!==latest.id){
-      notify(latest.text);
-      if(!demo&&native()==='Android')nativeCall('notice',{id:latest.id,type:latest.type});
+    const alerts=family.alerts||[],latest=alerts[0];
+    if(latest&&lastAlert&&lastAlert!==latest.id){
+      const end=alerts.findIndex(n=>n.id===lastAlert);
+      const fresh=alerts.slice(0,end===-1?alerts.length:end).filter(n=>!n.read);
+      if(panel==='alerts')notifications();
+      if(fresh.length)notify((fresh.find(n=>n.type==='completion')||fresh[0]).text);
+      if(!demo&&native()==='Android')for(const n of fresh.reverse())nativeCall('notice',{id:n.id,type:n.type});
     }
-    lastAlert=latest?.id||'empty';return;
+    lastAlert=latest?.id||'empty';
+    if(window.daykeyPendingNotice&&!working){
+      const id=window.daykeyPendingNotice;delete window.daykeyPendingNotice;
+      queueMicrotask(()=>{if(isParent())runAction(()=>alerts.some(n=>n.id===id)?dispatch('openAlert:'+id):notifications())});
+    }
+    return;
  }
  const alerts=timeAlerts();
  const flagged=alerts.find(e=>e.locked&&!shown.has(t.date+e.rule.id));
@@ -146,4 +158,9 @@ function announce(){
 let lastAlert='',factsDate=questions.asOf;
 const shown=new Set();
 window.registerParentPush=push=>{if(!demo&&isParent())api('register',{push}).catch(()=>notify('Unable to enable push alerts.'))};
+window.openDoneFirstNotice=id=>{
+ if(demo||!(/^[a-f0-9]{24}$/).test(id))return;
+ window.daykeyPendingNotice=id;
+ if(isParent()&&!working)refresh(true).catch(()=>notify('Reconnect to see the latest chore.'));
+};
 window.openDoneFirstLimit=rid=>{if(who&&!isParent()&&v?.entries.some(e=>e.rule.id===rid&&e.available))openDue(rid);else window.daykeyPendingLimit=rid};

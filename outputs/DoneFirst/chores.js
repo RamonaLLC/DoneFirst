@@ -95,7 +95,13 @@ const Chores=(()=>{
    if(b.plan?.recurring&&b.plan.month<month(t)){
       assign(b,b.plan,t,makeId,true);changed=true;
    }
-   for(const row of b.items)if(open(row)&&expired(row,t)){row.state='missed';changed=true}
+   for(const row of b.items){
+     if(open(row)&&expired(row,t)){row.state='missed';changed=true}
+     // Older photo-free assignments can be reviewed without sending retrospective alerts.
+     if(row.state==='done'&&row.photoRequired===false&&!row.completionId){
+       row.completionId=makeId();changed=true;
+     }
+   }
    return changed;
  }
  function take(f,who,a,t,core){
@@ -132,8 +138,12 @@ const Chores=(()=>{
      ensure(who.role==='child'&&who.kid===x.kid&&open(x)&&x.due===t.date&&!expired(x,t),'Complete this chore on its due day before the cutoff.');
      if(a.op==='choreComplete'){
        ensure(x.photoRequired===false,'This chore needs a photo for approval.');
-       x.state='done';x.completed=t.date+' '+t.time;
-       delete x.note;return;
+       x.state='done';x.completed=t.date+' '+t.time;x.completionId=core.makeId();
+       delete x.note;
+       const child=f.kids.find(k=>k.id===x.kid);
+       const label=x.title+(x.count>1?' ('+x.n+'/'+x.count+')':'');
+       core.push(f,child,t,'completion',child.name+' marked “'+label+'” done without a photo.',{completionId:x.completionId,chore:true});
+       return;
      }
      ensure(x.photoRequired!==false,'This chore no longer needs a photo. Reopen it to mark it done.');
      ensure(typeof a.photo==='string'&&a.photo.length<495000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(a.photo),'Choose a valid photo.');
@@ -149,7 +159,7 @@ const Chores=(()=>{
  }
  function limit(f,kid){
    if(!kid||!f.chores)return;
-   f.chores={items:f.chores.items.filter(i=>i.kid===kid).map(({photo,proof,slot,...row})=>row)};
+   f.chores={items:f.chores.items.filter(i=>i.kid===kid).map(({photo,proof,slot,completionId,...row})=>row)};
  }
  return {month,dueDate,expired,open,closed,normalize,roll,take,limit};
 })();

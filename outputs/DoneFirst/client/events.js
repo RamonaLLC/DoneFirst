@@ -27,8 +27,14 @@ async function dispatch(action,button){
   case 'read':await act({op:'read'});return notifications();
   case 'openAlert':{
     const item=family.alerts?.find(n=>n.id===id);if(!item)return closeSheet();
-    await act({op:'read'});kidId=item.kid;
+    if(!item.read)await act({op:'read',id:item.id});
+    if(!kidFor(item.kid))return notifications();
+    kidId=item.kid;
     if(demo){demoStore.id=item.kid;who.kid=kidId;saveDemo()}
+    if(item.type==='completion'){
+      go(item.chore?'chores':'home');
+      return reviewCompletion(k,item.completionId);
+    }
     return go(item.chore?'chores':item.type==='install'&&newFor(family.kids.find(p=>p.id===kidId)).some(a=>a.id===item.app)?'newapps':item.type==='photo'?'reviews':'home');
   }
   case 'simulate':if(demo){simulateInstall();syncDemo();notify('New app added for review.')}return;
@@ -108,6 +114,11 @@ async function submitForm(el){
  const fd=new FormData(el),data=Object.fromEntries(fd),all=name=>fd.getAll(name);
  if(el.id==='accountForm')return accountSubmit(data);
  if(el.id==='recoverForm'){await api('recover',data);closeSheet();login();return notify('Password changed. Sign in with your new password.')}
+ if(el.id==='returnForm'){
+    const result=await act({op:'returnCompletion',completionId:data.completionId,note:data.note,acceptMissed:data.late==='yes'},data.person);
+    closeSheet();
+    return notify(result.missed?'Chore marked missed.':result.locked?'Chore sent back. App block restored.':'Chore sent back.');
+ }
  if(el.id==='noteForm'){
     const text=data.message.trim();
     Core.need(text&&text.length<=750,'Write a note of up to 750 characters.');
@@ -197,7 +208,7 @@ async function tick(){
      if(now.date!==t.date)closeSheet();syncDemo();if(panel.startsWith('app:'))showApp(panel.split(':')[1]);
    }
  }else if(who){
-   try{await refresh()}catch{if(who){offline=true;$('#offline').hidden=false}}
+   try{await refresh(!!window.daykeyPendingNotice&&isParent())}catch{if(who){offline=true;$('#offline').hidden=false}}
  }
 }
 if(demo){

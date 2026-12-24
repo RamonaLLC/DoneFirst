@@ -65,6 +65,7 @@ function choreTask(id){
  if(!x)throw Error('Chore not found.');
  photoData='';
  const p=kidFor(x.kid);
+ if(isParent()&&x.state==='done'&&x.completionId)return reviewCompletion(p,x.completionId);
  let action='';
  if(Chores.closed(x))action=empty('LockKeyhole',x.state==='cancelled'?'Chore canceled':'Deadline passed','This assignment is closed.');
  else if(x.state==='done')action=empty('CircleCheck',x.photoRequired===false?'Chore completed':'Chore approved',x.completed?(x.photoRequired===false?'Marked done on ':'Approved on ')+esc(x.completed):'All done.');
@@ -75,7 +76,7 @@ function choreTask(id){
    ${photo(x.photo)}${input('Note if sending back','choreNote','Optional instructions',120)}
    <div class="pair">${btn('choreReject:'+id+':'+x.proof,late?'Decline and close':'Send back','RotateCcw','secondary')}${btn('choreApprove:'+id+':'+x.proof,'Approve','Check')}</div>`:empty('Clock','Waiting for review','Your parent will check your photo.');
  }else if(isParent())action=`<p class="sub">Waiting for ${esc(p.name)} to ${x.photoRequired===false?'mark this chore done. No photo needed.':'send a photo.'}</p>${demo?btn('choreTry:'+x.kid,'Try as '+esc(p.name),'Smartphone','secondary'):''}`;
- else if(x.photoRequired===false)action=`<p class="sub">No photo needed. Finish before ${endText(x.cutoff)}, then mark this chore done.</p>${btn('choreComplete:'+id,'Mark done','Check')}`;
+ else if(x.photoRequired===false)action=`<p class="sub">${x.state==='retry'?'Your parent sent this chore back. ':''}No photo needed. Finish before ${endText(x.cutoff)}, then mark this chore done.</p>${btn('choreComplete:'+id,'Mark done','Check')}`;
  else action=`<p class="sub">Send a photo before ${endText(x.cutoff)}. Keep people and private details out of the photo.</p>
   <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
   <button class="btn" data-do="choreSubmit:${id}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`;

@@ -96,3 +96,23 @@ test('parents set photo requirements per assignment, including repeat months and
  assert.equal(next.length,4);assert(next.every(x=>x.photoRequired===false));
  finish(next[0]);assert.equal(next[0].state,'done');
 });
+
+test('only the right parent review can reopen a household chore and late returns stay closed',()=>{
+ const {f,run,plan,t,ids}=setup();
+ plan([{title:'Dishes',day:19,cutoff:'17:15',kids:ids.slice(0,2),photoRequired:false}]);
+ const [one,two]=f.chores.items,finish=()=>run('choreComplete',{item:one.id},one.kid,'child');
+ finish();const a=f.alerts[0];
+ assert.equal(a.kid,one.kid);assert.equal(a.completionId,one.completionId);assert(a.chore);
+ const info={completionId:a.completionId,note:'Wash the pan too.'};
+ assert.throws(()=>run('returnCompletion',info,two.kid));
+ assert.throws(()=>run('returnCompletion',info,one.kid,'child'));
+ run('returnCompletion',info);
+ assert.equal(one.state,'retry');assert(!one.completed);assert.equal(one.note,info.note);
+ assert.equal(two.state,'todo');
+ finish();assert(!one.note);
+ assert.throws(()=>run('returnCompletion',info));
+ t.time='17:15';C.roll(f,t);
+ assert.throws(()=>run('returnCompletion',{completionId:one.completionId}));
+ run('returnCompletion',{completionId:one.completionId,acceptMissed:true});
+ assert.equal(one.state,'missed');assert.throws(finish);
+});

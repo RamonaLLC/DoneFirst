@@ -3,17 +3,41 @@ function task(rid,i){
   const r=k.rules.find(r=>r.id===rid),x=v.tasks.find(x=>x.rid===rid&&x.i===i);
   if(!x)throw Error('Task no longer active.');
   if(x.state==='pending'&&isParent())return review(x.id);
+  if(isParent()&&x.state==='done'&&x.completionId)return reviewCompletion(k,x.completionId);
   const quiz=i===-1;
   photoData='';
   sheet('task',esc(x.title),`<div class="gap">
   <div class="hint">${x.early?'Finish early to keep access to':'Unlocks'} ${esc(appNames(r))} when all required tasks are done.</div>
   ${quiz?`<div class="row">${tile('GraduationCap','violet')}<div><b>Level ${Core.levelOf(r.quiz)}/10 · ${r.quiz.count} questions</b><small>Get at least ${Math.ceil(r.quiz.count*r.quiz.pass/100)} correct to pass (${r.quiz.pass}%).</small></div></div>`:''}
   ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:x.photoRequired?'A parent approved this chore.':'Marked done without a photo.'):x.state==='pending'?empty('Clock3','Sent for review','Your parent will check your photo.'):`
+  ${x.state==='retry'&&!isParent()&&!x.photoRequired?'<p class="hint warn">Your parent sent this chore back. Finish it before marking it done again.</p>':''}
   ${x.note?`<p class="hint warn">Note from parent · ${esc(x.note)}</p>`:''}
   ${isParent()?`<p>${quiz?'Waiting for a passing score.':x.photoRequired?'Waiting for a photo from '+esc(k.name)+'.':esc(k.name)+' can mark this chore done without a photo.'}</p>${btn('edit:'+rid,'Edit rule','Pencil','secondary')}${demo?btn('switch','Try child view','Smartphone'):''}`:
     quiz?btn('start:'+rid,'Start test','ArrowRight'):!x.photoRequired?`<p>No photo needed. Mark this chore done when you finish.</p>${btn('complete:'+rid+':'+i,'Mark done','Check')}`:`<p>Finish the chore, then add a photo of your work. Keep people and personal details out of the picture.</p>
     <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
     <button class="btn" data-do="submit:${rid}:${i}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`}`}</div>`);
+}
+function reviewCompletion(person,id){
+  const found=isParent()&&Core.findCompletion(family,person,id);
+  if(!found)return notify('This completion has changed or the day has ended.');
+  const {item,rule,i,proof}=found;
+  const late=!!item&&Chores.expired(item,t);
+  const title=item?taskTitle(item):esc(rule.chores[i]);
+  const stamp=item?shortDate(item.due)+' · '+formatTime(item.completed.slice(-5)):'Today · '+formatTime(proof.at);
+  const impact=item
+    ?late?'The deadline has passed. Marking this chore missed removes it from completed chores.':'Sending it back reopens this chore until '+endText(item.cutoff)+'. It has no linked apps.'
+    :rule.paused?'The rule is paused. The chore will be due when you resume the rule today.'
+    :person.daily.skip?'A day pass is active. End the pass to restore app limits today.'
+    :'Sending it back blocks '+esc(appNames(rule,person))+' again until the required tasks are done.';
+  sheet('completion:'+person.id+':'+id+':'+late,'Review chore',`<div class="gap">
+    <div class="row">${avatar(person)}<div class="break"><h2>${title}</h2><small>${esc(person.name)} · ${stamp}</small></div></div>
+    <div class="tight"><div>${pill('Done without a photo','CircleCheck','green')}</div>
+      <small>${item?'Chores':'App Access · '+esc(rule.name)}</small></div>
+    <p class="hint warn break">${impact}</p>
+    ${form('returnForm',`<input type="hidden" name="person" value="${person.id}"><input type="hidden" name="completionId" value="${id}">
+      ${late?'<input type="hidden" name="late" value="yes">':input('Note for '+esc(person.name)+' (optional)','note','What still needs to be done?',120)}
+      <div class="pair">${btn('close','Keep done','','secondary')}${submit(late?'Mark missed':'Send back','RotateCcw',late?'danger':'')}</div>`)}
+    </div>`);
 }
 async function loadPhoto(file){
   if(!file)return;

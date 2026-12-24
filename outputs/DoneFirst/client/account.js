@@ -1,4 +1,5 @@
 function clearSession(){
+ delete window.daykeyPendingNotice;
  ++seq;who=null;bridgeReady=false;page='menu';revision=0;email='';kidId='';devices=[];
  family=null;k=null;v=null;t=null;pending=[];session=null;photoData='';lastAlert='';shown.clear();raisedNotes.clear();
  closeSheet();$('.toast')?.remove();$('#offline').hidden=true;offline=false;
