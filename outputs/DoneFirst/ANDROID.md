@@ -1,4 +1,4 @@
-# DoneFirst Android beta 0.6
+# DoneFirst Android beta 0.7
 
 **Start with [Wi-Fi setup](WIFI.md).** Install DoneFirst-Android-WiFi.apk and choose the offline sample or connect to your PC. The USB option below remains available.
 
@@ -28,7 +28,7 @@ If the phone is missing, check the cable and USB debugging prompt. If you see a 
 ## Chore workflow
 
 - Open **Chores → Create plan**, add Dishes and Sweep, and choose a child for each. Give one a custom cutoff and leave the other at midnight. Save the plan.
-- On the child device, select a due assignment and submit a photo. Use **Photos to review** in the parent’s Chores section. Approve it or request another photo.
+- Set **Require photo** separately for each chore. When enabled, the child submits a picture and a parent approves it or requests another photo in **Photos to review**. When disabled, the child taps **Mark done** to complete the chore immediately. App Access rules support the same choice per chore.
 - **Remove chore** cancels an assignment or stops future repetitions of a plan entry. **Chore history** shows approved, missed and canceled tasks.
 - Use **App Access** for tasks tied to unlocking specific apps. The separate Chores list does not affect app restrictions.
 

@@ -112,3 +112,22 @@ test('standalone chores reach linked devices immediately and survive server rest
  await f.parent('billing',{},403);
  await f.edit('payFund',{},400);
 });
+
+test('linked devices sync no-photo completion and unlock only the intended rule',async ctx=>{
+ const f=await fixture(ctx),device=await f.kid('agent');
+ const policy=()=>f.agent('policy',{},200,device.secret);
+ const {app}=await f.edit('addApp',{name:'Puzzle',pkg:'org.example.puzzle',style:'game'});
+ const {rid}=await f.edit('save',{rule:{name:'Tidy',targets:[app],days:require('../core').allDays,chores:['Tidy'],chorePhotos:[false],minutes:0,time:'00:00'}});
+ await f.edit('chorePlan',{rev:'',plan:{items:[{title:'Dishes',day:19,kids:[f.id],photoRequired:false}]}});
+ const [item]=(await f.kid('state')).family.chores.items;
+ a.equal(item.photoRequired,false);
+ await f.act('choreComplete',{item:item.id});
+ a((await policy()).rules[0].locked);
+ await f.act('complete',{rid,i:0});
+ a(!(await policy()).rules[0].locked);
+ await f.restart();
+ const {family}=await f.parent('state');
+ a.equal(family.chores.items[0].state,'done');
+ a.equal(family.kids[0].daily.work[rid].proofs[0].state,'done');
+ a.deepEqual(family.alerts.map(n=>n.type),['unlock']);
+});

@@ -11,6 +11,7 @@ function choreItem(item={}){
  return `<section class="inset gap planItem" data-slot="${item.id||''}">
  <div class="spread"><b class="ordinal">Chore</b>${ib('choreRemove','Remove this chore','Trash2','danger')}</div>
  ${input('Chore','title','e.g. Dishes',80,item.title||'','required')}
+ ${photoSwitch(item.photoRequired)}
  <div class="tight"><div class="spread"><b class="small">Assign to</b><button type="button" data-do="choreAll" class="link">All children</button></div>
  <div class="choices">${family.kids.map(p=>choice('recipient',p.id,esc(p.name),kids.includes(p.id))).join('')}</div></div>
  ${dayPicker(item)}
@@ -25,12 +26,12 @@ function chorePlanner(){
  const plan=family.chores?.plan;
  sheet('planner',plan?'Edit chore plan':'Create chore plan',form('choreForm',`
  <input type="hidden" name="rev" value="${plan?.rev||''}">
- <p class="sub">Chores open on their due day in ${esc(family.zone.replaceAll('_',' '))}. Each assignment needs its own photo. Add a row for each day you want to schedule.</p>
+ <p class="sub">Chores open on their due day in ${esc(family.zone.replaceAll('_',' '))}. Keep Require photo on to review each picture. Turn it off to let your child mark the chore done without approval.</p>
  <div id="planItems" class="gap">${(plan?.items||[{}]).map(choreItem).join('')}</div>
  ${btn('choreAdd','Add another chore','Plus','secondary')}
  ${switchRow('recurring','Repeat this plan monthly',plan?.recurring||false)}
  <small>For shorter months, dates beyond the last day use that last day. Past dates in a repeating plan start next month.</small>
- ${plan?'<small>Edits update open assignments. Submitted, approved, missed and canceled chores keep their records. Add a new row to assign one again.</small>':''}
+ ${plan?'<small>Edits update open assignments. Submitted, completed, missed and canceled chores keep their records. Add a new row to assign one again.</small>':''}
  <div id="planCount" class="hint" aria-live="polite"></div>
  ${submit('Save plan','Check')}`));
  updatePlan();
@@ -39,7 +40,7 @@ function readPlan(){
  const fd=new FormData($('#choreForm'));
  const items=$$('.planItem').map(row=>{
   const get=name=>row.querySelector('[name="'+name+'"]').value;
-  return {id:row.dataset.slot,title:get('title'),cutoff:row.querySelector('[name=endCustom]').checked?get('cutoff'):'',count:+get('count'),day:+get('day'),kids:[...row.querySelectorAll('[name=recipient]:checked')].map(e=>e.value)};
+  return {id:row.dataset.slot,title:get('title'),photoRequired:row.querySelector('[name=photoRequired]').checked,cutoff:row.querySelector('[name=endCustom]').checked?get('cutoff'):'',count:+get('count'),day:+get('day'),kids:[...row.querySelectorAll('[name=recipient]:checked')].map(e=>e.value)};
  });
  return {items,recurring:fd.has('recurring')};
 }
@@ -55,7 +56,8 @@ function updatePlan(){
  });
  try{
    const {total}=Chores.normalize(plan.items,family.kids);
-   $('#planCount').textContent=units(total,'assignment')+(plan.recurring?' per month':' this month')+' · Each photo is reviewed separately.';
+   const photos=plan.items.reduce((sum,x)=>sum+(x.photoRequired?x.count*x.kids.length:0),0);
+   $('#planCount').textContent=units(total,'assignment')+(plan.recurring?' per month':' this month')+' · '+units(photos,'photo')+' required';
  }catch(e){$('#planCount').textContent=e.message}
 }
 function choreTask(id){
@@ -65,18 +67,19 @@ function choreTask(id){
  const p=kidFor(x.kid);
  let action='';
  if(Chores.closed(x))action=empty('LockKeyhole',x.state==='cancelled'?'Chore canceled':'Deadline passed','This assignment is closed.');
- else if(x.state==='done')action=empty('CircleCheck','Chore approved',x.completed?'Approved on '+esc(x.completed):'All done.');
+ else if(x.state==='done')action=empty('CircleCheck',x.photoRequired===false?'Chore completed':'Chore approved',x.completed?(x.photoRequired===false?'Marked done on ':'Approved on ')+esc(x.completed):'All done.');
  else if(x.due>t.date)action=`<div class="hint">This chore opens on ${shortDate(x.due)} and closes at ${endText(x.cutoff)}.</div>`;
  else if(x.state==='pending'){
    const late=Chores.expired(x,t);
    action=isParent()?`<div class="hint">Submitted ${esc(x.sent)}${late?'. The photo arrived on time. If you decline it now, the chore will close.':''}</div>
    ${photo(x.photo)}${input('Note if sending back','choreNote','Optional instructions',120)}
    <div class="pair">${btn('choreReject:'+id+':'+x.proof,late?'Decline and close':'Send back','RotateCcw','secondary')}${btn('choreApprove:'+id+':'+x.proof,'Approve','Check')}</div>`:empty('Clock','Waiting for review','Your parent will check your photo.');
- }else if(isParent())action=`<p class="sub">Waiting for ${esc(p.name)} to send a photo.</p>${demo?btn('choreTry:'+x.kid,'Try as '+esc(p.name),'Smartphone','secondary'):''}`;
+ }else if(isParent())action=`<p class="sub">Waiting for ${esc(p.name)} to ${x.photoRequired===false?'mark this chore done. No photo needed.':'send a photo.'}</p>${demo?btn('choreTry:'+x.kid,'Try as '+esc(p.name),'Smartphone','secondary'):''}`;
+ else if(x.photoRequired===false)action=`<p class="sub">No photo needed. Finish before ${endText(x.cutoff)}, then mark this chore done.</p>${btn('choreComplete:'+id,'Mark done','Check')}`;
  else action=`<p class="sub">Send a photo before ${endText(x.cutoff)}. Keep people and private details out of the photo.</p>
   <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
   <button class="btn" data-do="choreSubmit:${id}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`;
- sheet('choreTask:'+id+':'+x.state+':'+(x.proof||''),esc(x.title),`<div class="gap"><div class="row"><div class="profile">${avatar(p)}</div><div><b>${esc(p.name)}</b><small>${shortDate(x.due)} · ${endText(x.cutoff)} · ${x.n} of ${x.count}</small></div></div>${x.note?`<div class="hint warn">${esc(x.note)}</div>`:''}${action}</div>`);
+ sheet('choreTask:'+id+':'+x.state+':'+(x.proof||'')+':'+(x.photoRequired!==false),esc(x.title),`<div class="gap"><div class="row"><div class="profile">${avatar(p)}</div><div><b>${esc(p.name)}</b><small>${shortDate(x.due)} · ${endText(x.cutoff)} · ${x.n} of ${x.count}</small></div></div>${x.note?`<div class="hint warn">${esc(x.note)}</div>`:''}${action}</div>`);
 }
 let cancelSelection=null;
 function removalList(){
@@ -115,7 +118,8 @@ async function choreAction(op,id,arg,button){
   case 'choreRemove':button.closest('.planItem').remove();return updatePlan();
   case 'choreTask':return choreTask(id);
   case 'choreTry':if(demo){demoStore.id=id;demoStore.role='child';closeSheet();syncDemo()}return;
-  case 'choreApprove':case 'choreReject':case 'choreSubmit':{
+  case 'choreComplete':await act({op:'choreComplete',item:id});closeSheet();return notify('Chore marked done.');
+   case 'choreApprove':case 'choreReject':case 'choreSubmit':{
     const row=allChores().find(x=>x.id===id);
     if(!row)throw Error('Reopen the chore list.');
     const send=op==='choreSubmit',approve=op==='choreApprove';

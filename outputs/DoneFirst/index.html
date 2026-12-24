@@ -58,6 +58,25 @@ main{padding:30px 0 70px}.title,.spread{justify-content:space-between}.title{mar
 @media(max-width:490px){.bar .actions{gap:6px}.bar .switch{padding:0 6px;font-size:11px}.notesShortcut{font-size:12px}.bar .brand{gap:3px}.bar .brand>svg{width:29px}.portraitEditor .row{gap:10px}.uploadLabel,.portraitEditor .link{font-size:13px}}
 @media(max-width:380px){.bar .logo{font-size:17px}.bar .actions{gap:5px}.bar .switch{padding:0 5px}.bar .profile .avatar,.bar .round{width:31px;height:31px}.bar .bell{width:26px}.bar .brand>svg{width:24px}.portraitImage .avatar{width:58px;height:58px}}
 @media(max-width:338px){.bar .logo{font-size:16px}.bar .actions{gap:3px}.bar .switch{font-size:10px}.bar .brand>svg{width:20px}}
+
+/* Parent recommendations and store links */
+.suggestion{background:var(--mint);padding:0;min-width:0}
+.suggestion summary{color:var(--dark);font-weight:680;cursor:pointer;list-style:none;padding:15px}
+.suggestion summary::-webkit-details-marker{display:none}
+.suggestion[open] summary svg:last-child{transform:rotate(180deg)}
+.suggestion .form{padding:0 15px 15px;gap:12px}
+.suggestion textarea{resize:vertical;min-height:94px}
+.suggestion .sub,.suggestion small{color:#425e57}
+.suggestion .row.wrapline>*{flex:1 1 150px}
+a.btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none}
+a.btn[aria-disabled="true"]{opacity:.52;cursor:default}
+a.storeLink{color:var(--dark)}
+.accessChore{border-bottom:1px solid var(--line);padding:4px 0}
+.accessChore:last-child{border-bottom:0}
+.form .photoSwitch{cursor:pointer;border:none;font-size:14px;color:var(--fg);padding:8px 0;min-height:44px}
+.accessChore .photoSwitch{margin-left:36px}
+.photoSwitch svg{color:var(--green);margin-right:4px}
+.photoSwitch input{flex:none}
 </style></head>
 <body><div id="offline" class="connected" hidden>Connection lost. Waiting for the latest family rules.</div>
 <div id="app"></div><dialog id="sheet" class="sheet"></dialog><script>const referenceFacts={"asOf":1797725019779,"places":[["Albania","Tirane",41,20],["Argentina","Buenos Aires",-35,-58],["Armenia","Yerevan",40,45],["Australia","Canberra",-35,149],["Austria","Vienna",48,16],["Belgium","Brussels",51,4],["Bulgaria","Sofia",43,23],["Belize","Belmopan",17,-89],["Brazil","Brasilia",-16,-48],["Botswana","Gaborone",-25,26],["Canada","Ottawa",45,-76],["Chile","Santiago",-33,-71],["China","Beijing",40,116],["Cameroon","Yaounde",4,12],["Colombia","Bogota",5,-74],["Costa Rica","San Jose",10,-84],["Cuba","Havana",23,-82],["Cyprus","Nicosia",35,33],["Czechia","Prague",50,14],["Germany","Berlin",53,13],["Denmark","Copenhagen",56,13],["Ecuador","Quito",0,-79],["Egypt, Arab Rep.","Cairo",30,31],["Spain","Madrid",40,-4],["Estonia","Tallinn",59,25],["Ethiopia","Addis Ababa",9,39],["Finland","Helsinki",60,25],["Fiji","Suva",-18,178],["France","Paris",49,2],["United Kingdom","London",52,0],["Ghana","Accra",6,0],["Greece","Athens",38,24],["Honduras","Tegucigalpa",15,-87],["Hungary","Budapest",47,19],["India","New Delhi",29,77],["Ireland","Dublin",53,-6],["Iceland","Reykjavik",64,-22],["Italy","Rome",42,12],["Jamaica","Kingston",18,-77],["Jordan","Amman",32,36],["Japan","Tokyo",36,140],["Kenya","Nairobi",-1,37],["Lithuania","Vilnius",55,25],["Latvia","Riga",57,24],["Morocco","Rabat",34,-7],["Madagascar","Antananarivo",-20,46],["Mexico","Mexico City",19,-99],["Malta","Valletta",36,15],["Mongolia","Ulaanbaatar",48,107],["Mozambique","Maputo",-26,33],["Namibia","Windhoek",-23,17],["Nigeria","Abuja",9,7],["Norway","Oslo",60,11],["Nepal","Kathmandu",28,85],["New Zealand","Wellington",-41,175],["Pakistan","Islamabad",31,73],["Panama","Panama City",9,-80],["Peru","Lima",-12,-77],["Philippines","Manila",15,121],["Poland","Warsaw",52,21],["Portugal","Lisbon",39,-9],["Paraguay","Asuncion",-25,-58],["Romania","Bucharest",44,26],["Rwanda","Kigali",-2,30],["Senegal","Dakar",15,-17],["Sweden","Stockholm",59,18],["Thailand","Bangkok",14,101],["Tunisia","Tunis",37,10],["Uganda","Kampala",0,33],["Uruguay","Montevideo",-35,-56],["United States","Washington D.C.",39,-77],["Viet Nam","Hanoi",21,106],["Zambia","Lusaka",-15,28],["Zimbabwe","Harare",-18,31]],"quakes":[[4.7,35],[4.5,75],[5.8,10],[4.7,62],[4.5,214],[4.9,525],[4.5,211],[4.6,128],[4.5,10],[5.7,10],[4.5,35],[5.5,35],[5.3,35],[4.6,10],[4.9,10],[5,10],[5.1,203],[5.6,113],[5,86],[4.5,10],[4.6,18],[5.5,10],[4.5,193],[4.5,179],[4.5,10],[4.9,10],[7.1,80],[4.5,120],[4.8,10],[4.9,10],[5.9,104],[4.6,524],[4.8,60],[5.2,10],[5.2,10],[4.5,10],[4.8,104],[4.5,511],[4.8,10],[5.1,13],[4.8,10],[4.7,419],[5,10],[4.9,10],[5.7,146],[4.6,10],[4.9,10],[4.8,63],[4.9,10],[5.2,10],[4.5,10],[4.5,10],[5,82],[4.6,107],[5.4,48],[5,10],[4.5,35],[4.5,532],[5.7,567],[4.5,96],[4.6,10],[4.6,79],[5.3,34],[4.7,10],[4.8,10],[4.5,556],[4.5,49],[5.2,114],[4.9,10],[4.9,54],[4.7,11],[4.8,28],[4.6,235],[5.3,10],[4.7,40],[4.8,10],[4.7,78],[4.7,10],[4.5,576],[4.6,10],[4.8,10],[4.5,10],[4.6,62],[5.2,48],[4.6,10],[5.7,10],[4.8,10],[4.8,53],[4.6,10],[4.5,143],[4.9,10],[5.1,95],[4.9,10],[5.2,10],[5.1,10],[4.6,86],[5.4,10],[5.4,10],[5.1,10],[4.8,233],[4.7,66],[4.7,299],[4.5,305],[4.6,58],[4.5,10],[5,10],[5.1,10],[4.6,7],[4.5,115],[4.6,10],[4.9,10],[5,150],[4.5,138]]};
@@ -89,7 +108,8 @@ const Chores=(()=>{
       ensure(typeof cutoff==='string'&&(!cutoff||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(cutoff)&&cutoff!=='00:00'),'Select midnight or a valid cutoff time.');
       total+=people.length*count;
       ensure(total<=1200,'Use at most 1,200 assignments in a plan.');
-      return {title,kids:people,count,day,cutoff};
+      ensure(item.photoRequired===undefined||typeof item.photoRequired==='boolean','Choose whether a photo is required.');
+      return {title,kids:people,count,day,cutoff,photoRequired:item.photoRequired!==false};
    });
    return {items,total};
  }
@@ -135,7 +155,7 @@ const Chores=(()=>{
    for(const row of board.items)if(row.slot&&row.due.startsWith(period))existing.set(key(row.slot,row.kid,row.n),row);
    for(const slot of plan.items)for(const kid of slot.kids)for(let n=1;n<=slot.count;n++){
      const row=existing.get(key(slot.id,kid,n));
-     const next={slot:slot.id,title:slot.title,kid,n,count:slot.count,due:dueDate(period,slot.day),cutoff:slot.cutoff};
+     const next={slot:slot.id,title:slot.title,kid,n,count:slot.count,due:dueDate(period,slot.day),cutoff:slot.cutoff,photoRequired:slot.photoRequired!==false};
      if(row&&!open(row))continue;
      if(expired(next,t)&&!automatic){
        if(plan.recurring&&next.due<t.date&&!row)continue;
@@ -190,8 +210,14 @@ const Chores=(()=>{
      ensure(parent&&(open(x)||x.state==='pending')&&x.state===a.state&&x.proof===a.proof,'Review the latest assignment before canceling.');
      x.state='cancelled';delete x.photo;delete x.proof;delete x.note;return;
    }
-   if(a.op==='choreSubmit'){
-     ensure(!parent&&who.kid===x.kid&&open(x)&&x.due===t.date&&!expired(x,t),'Send a photo on the due day before the cutoff.');
+   if(a.op==='choreSubmit'||a.op==='choreComplete'){
+     ensure(who.role==='child'&&who.kid===x.kid&&open(x)&&x.due===t.date&&!expired(x,t),'Complete this chore on its due day before the cutoff.');
+     if(a.op==='choreComplete'){
+       ensure(x.photoRequired===false,'This chore needs a photo for approval.');
+       x.state='done';x.completed=t.date+' '+t.time;
+       delete x.note;return;
+     }
+     ensure(x.photoRequired!==false,'This chore no longer needs a photo. Reopen it to mark it done.');
      ensure(typeof a.photo==='string'&&a.photo.length<495000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(a.photo),'Choose a valid photo.');
      Object.assign(x,{state:'pending',sent:t.date+' '+t.time,photo:a.photo,proof:core.makeId(),note:''});
      const person=f.kids.find(k=>k.id===x.kid);
@@ -281,6 +307,8 @@ const Core = (() => {
     const once=r.once?t.date:'';
     need(once||days.length,'Choose at least one day.');
     const chores=r.chores.map(c=>clean(c,80));
+    need(r.chorePhotos===undefined||Array.isArray(r.chorePhotos)&&r.chorePhotos.length===chores.length&&r.chorePhotos.every(x=>typeof x==='boolean'),'Choose a photo setting for each chore.');
+    const chorePhotos=chores.map((_,i)=>r.chorePhotos?.[i]!==false);
     need(chores.length||r.quiz,'Add a test or chores.');
     let quiz=null;
     if (r.quiz) {
@@ -296,7 +324,7 @@ const Core = (() => {
     need(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(r.time),'Choose a start time.');
     need(Number.isInteger(r.minutes)&&r.minutes>=0&&r.minutes<=1440,'Choose up to 24 hours of daily use.');
     need(!r.minutes||wide({targets})||targets.some(id=>k.apps.some(a=>a.id===id)),'Usage limits need a measurable app. Set a start time for calls and texts.');
-    return {id:makeId(),name:clean(r.name),targets,days,once,time:r.time,minutes:r.minutes,chores,quiz,paused:false};
+    return {id:makeId(),name:clean(r.name),targets,days,once,time:r.time,minutes:r.minutes,chores,chorePhotos,quiz,paused:false};
   }
   function used(k,id) {
     return Object.values(k.daily.byDevice).reduce((sum,u)=>sum+(u[id]||0),0);
@@ -309,7 +337,7 @@ const Core = (() => {
     const active=scheduled&&t.time>=r.time&&reached;
     const early=scheduled&&t.time>=r.time&&!reached&&r.minutes>0&&(minutes>=r.minutes-30||!!k.daily.warnings?.[r.id]);
     const work=k.daily.work[r.id]||{proofs:{}};
-    const tasks=r.chores.map((title,i)=>({rid:r.id,i,title,type:'chore',state:'todo',...work.proofs[i]}));
+    const tasks=r.chores.map((title,i)=>({rid:r.id,i,title,type:'chore',photoRequired:r.chorePhotos?.[i]!==false,state:'todo',...work.proofs[i]}));
     if(r.quiz) tasks.push({rid:r.id,i:-1,title:r.quiz.subjects.join(' + ')+' test',type:'quiz',state:work.passed?'done':'todo',score:work.score});
     const done=tasks.every(x=>x.state==='done');
     return {ids,minutes,scheduled,active,early,available:active||early,done,tasks,locked:active&&!done&&!k.daily.skip,rule:r};
@@ -429,8 +457,13 @@ const Core = (() => {
     }
     need(r&&evaluate(k,r,t).available,'This task is no longer active.');
     const w=k.daily.work[r.id]??={proofs:{}};
-    if(a.op==='submit') {
+    if(a.op==='submit'||a.op==='complete') {
       need(Number.isInteger(a.i)&&!!r.chores[a.i]&&!['done','pending'].includes(w.proofs[a.i]?.state),'This chore was already submitted.');
+      if(a.op==='complete'){
+        need(who.role==='child'&&r.chorePhotos?.[a.i]===false,'This chore needs a photo for approval.');
+        w.proofs[a.i]={state:'done',at:t.time};return;
+      }
+      need(r.chorePhotos?.[a.i]!==false,'This chore does not need a photo. Reopen it to mark it done.');
       need(typeof a.photo==='string' && a.photo.length<495000 && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(a.photo),'Choose a smaller photo.');
       w.proofs[a.i]={state:'pending',photo:a.photo,at:t.time,id:makeId()};return;
     }
@@ -878,7 +911,7 @@ function syncDemo(){
   Core.roll(family,t);
   for(const p of family.kids)if(!p.version2){
     if(!p.apps.some(a=>a.name==='Chrome'))p.apps.push({id:'browser',name:'Chrome',style:'browser'});
-    if(p===family.kids[0]&&!p.apps.some(a=>a.pkg==='demo.orbit'))simulateInstall(p,family,t);
+    if(p===family.kids[0]&&!p.apps.some(a=>a.pkg===examples[0].pkg))simulateInstall(p,family,t);
     p.version2=true;
   }
   saveDemo();render();
@@ -946,9 +979,9 @@ function credentials(signup=false){return input('Parent email','email','you@exam
 ;
 function render(){
   if(panel.startsWith('choreTask:')){
-    const [,id,state,proof]=panel.split(':');
+    const [,id,state,proof,mode]=panel.split(':');
     const row=family.chores?.items.find(x=>x.id===id);
-    if(!row||row.state!==state||(row.proof||'')!==proof){photoData='';closeSheet();if(!working)notify('This chore has changed. Check the updated list.')}
+    if(!row||row.state!==state||(row.proof||'')!==proof||mode!==String(row.photoRequired!==false)){photoData='';closeSheet();if(!working)notify('This chore has changed. Check the updated list.')}
   }
   queueMicrotask(popNotes);
   k=family.kids.find(x=>x.id===kidId)||family.kids[0];kidId=k.id;v=Core.view(k,t);
@@ -1015,7 +1048,7 @@ function taskRow(task){
   const r=k.rules.find(r=>r.id===rid),isTest=type==='quiz',ico=isTest?(r.quiz.subjects.length>1?'BookOpen':({Math:'Calculator',Science:'FlaskConical',Reading:'BookOpen',Geography:'Globe'})[r.quiz.subjects]):/bed/i.test(title)?'BedDouble':/feed|walk/i.test(title)?'PawPrint':/toy/i.test(title)?'Shapes':'ClipboardCheck';
   const sym={done:'CircleCheck',pending:'Clock3',todo:'Circle',retry:'RotateCcw'}[state];
   const desc=state==='pending'?'Waiting for approval':state==='done'?'Completed':state==='retry'?'Needs another try':task.early?'Available early':isTest?'Level '+Core.levelOf(r.quiz)+' · '+r.quiz.count+' questions':appNames(r);
-  return `<button class="line taskLine ${state==='done'?'complete':'incomplete'}" data-do="task:${rid}:${i}">${tile(ico,isTest?'violet':i%2?'mint':'yellow')}<div class="text"><b>${esc(title)}</b><small>${esc(desc)}</small></div>${!isParent()&&['retry','todo'].includes(state)?pill('Start','ArrowRight','orange'):icon(sym,21,'status '+state)}</button>`;
+  return `<button class="line taskLine ${state==='done'?'complete':'incomplete'}" data-do="task:${rid}:${i}">${tile(ico,isTest?'violet':i%2?'mint':'yellow')}<div class="text"><b>${esc(title)}</b><small>${esc(desc)}${!isTest&&['todo','retry'].includes(state)?task.photoRequired?' · Photo required':' · No photo needed':''}</small></div>${!isParent()&&['retry','todo'].includes(state)?pill('Start','ArrowRight','orange'):icon(sym,21,'status '+state)}</button>`;
 }
 function taskList(){
  return `<section class="panel ${isParent()?'':'second'}">${head('Today’s tasks',pill(v.done+' / '+v.tasks.length,'',v.done===v.tasks.length?'green':'orange'))}<div class="list compact">${v.tasks.map(taskRow).join('')||empty('PartyPopper','Nothing due right now','Tasks appear when a rule starts.')}</div></section>`;
@@ -1080,7 +1113,7 @@ function editor(id,app){
     <div class="spread sub"><span>Easiest</span><span>Hardest</span></div></label>
     <span class="sub">Age ${k.age||10} · ${gradeName(Core.gradeOf(k))}${(k.age||10)<13?' · Tips included':''} · Adjust in Settings</span>
     <div class="pair">${select('count','Questions',[3,5,8,10],q.count)}${select('pass','Pass mark',[50,60,70,80,90,100].map(n=>[n,n+'%']),q.pass)}</div></div>
-    <div id="choreConfig" class="gap inset"><b>Chores</b><div class="tight" id="choreFields">${Array.from({length:Math.max(3,r.chores.length)},(_,i)=>choreField(i,r.chores[i])).join('')}</div>${link('moreChores','Add more chores','Plus')}<p class="sub">Leave unused lines empty. Each chore needs its own photo and approval.</p></div>
+    <div id="choreConfig" class="gap inset"><b>Chores</b><div class="tight" id="choreFields">${Array.from({length:Math.max(3,r.chores.length)},(_,i)=>choreField(i,r.chores[i],r.chorePhotos?.[i])).join('')}</div>${link('moreChores','Add more chores','Plus')}<p class="sub">Leave unused chores blank. Turn off the photo requirement to let your child mark a chore done without approval.</p></div>
     <div class="pair">${select('repeat','Repeat',[['daily','Every day'],['custom','Specific days'],['today','Today only']],ss)}${select('trigger','Starts',[['now','Immediately'],['time','At a time'],['usage','After usage']],trigger)}</div>
     <div class="choices days" id="days">${Core.weekdays.map((s,i)=>choice('days',i,s.slice(0,2),r.days.includes(i))).join('')}</div>
     <label id="clockConfig">Start time<input name="time" type="time" value="${r.time}"></label>
@@ -1090,8 +1123,12 @@ function editor(id,app){
     ${submit(id?'Save changes':app?'Assign rule':'Create rule','Check')}`));
   updateEditor();
 }
-function choreField(i,value=''){
-  return `<div class="row choreField"><span>${i+1}</span><input name="chore" aria-label="Chore ${i+1}" placeholder="${['Make the bed','Feed the dog','Put toys away'][i]||'Another chore'}" maxlength="80" value="${esc(value)}"></div>`;
+function photoSwitch(required=true){
+  return `<label class="check flip photoSwitch"><span>${icon('Camera',16)} Require photo</span><input type="checkbox" name="photoRequired" role="switch" ${required?'checked':''}></label>`;
+}
+function choreField(i,value='',required=true){
+  return `<div class="accessChore"><div class="row choreField"><span>${i+1}</span><input name="chore" aria-label="Chore ${i+1}" placeholder="${['Make the bed','Feed the dog','Put toys away'][i]||'Another chore'}" maxlength="80" value="${esc(value)}"></div>
+  ${photoSwitch(required)}</div>`;
 }
 function updateEditor(changed){
 
@@ -1146,6 +1183,7 @@ function settings(section=''){
  const age=k.age||10;
  sheet('settings','Family settings',`<div class="gap">
  ${portraitControls(k)}
+ ${suggestionPanel()}
  ${form('settingsForm',`
  <section class="tight"><h3>Learning profile</h3><div class="pair">${select('age','Age',Array.from({length:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
  <p id="gradeInfo" class="sub">${learningText(age,k.grade)}</p>
@@ -1161,7 +1199,51 @@ function settings(section=''){
  ${!demo&&native()?btn('alertsOn','Allow device notifications','Bell','secondary'):''}</section>
  ${submit('Save settings')}`)}
  ${preview||btn('account:code','Get a recovery code','ShieldCheck','secondary')+btn('logout','Sign out','LogOut','secondary')+link('account:erase','Delete family account','Trash2')}</div>`);
+ bindSuggestionPanel();
  if(section)$('#'+section)?.scrollIntoView({block:'start'});
+}
+const suggestionAddress='revenantservicesinc@gmail.com';
+const suggestionTopics=['General','App access','Chores','Learning tests','Family management','New apps','Notifications'];
+function suggestionPanel(){
+ return `<details class="inset suggestion">
+ <summary class="row">${icon('Lightbulb',21)}<span class="flex">Suggest a change</span>${icon('ChevronDown',18)}</summary>
+ <div class="form">
+ ${select('topic','What would you like to improve?',suggestionTopics,'General')}
+ <label>Your suggestion<textarea id="suggestionText" rows="4" maxlength="750" placeholder="What would you change and how would it help?" aria-describedby="suggestionHelp" autocomplete="off"></textarea></label>
+ <p class="sub break" id="suggestionHelp">Leave out personal details. Review your draft and tap Send in your email app to email <b>${suggestionAddress}</b>.</p>
+ <div class="row wrapline"><a class="btn flex" id="suggestionDraft" aria-disabled="true">${icon('Send',16)}Open email draft</a>
+ <button class="btn secondary" type="button" id="copySuggestion" disabled>Copy suggestion</button></div>
+ <small role="status" id="suggestionStatus">No email app? Copy your suggestion and use webmail.</small>
+ </div></details>`;
+}
+function suggestionLink(topic,message){
+ const body=message.trim().replace(/\r?\n/g,'\r\n');
+ if(!body||!suggestionTopics.includes(topic))return '';
+ const subject='DoneFirst suggestion - '+topic;
+ return 'mailto:'+suggestionAddress+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body.toWellFormed?.()??body);
+}
+function bindSuggestionPanel(){
+ const note=$('#suggestionText'),topic=$('.suggestion select'),draft=$('#suggestionDraft'),copy=$('#copySuggestion'),status=$('#suggestionStatus');
+ const help=status.textContent;
+ const update=()=>{
+   const url=suggestionLink(topic.value,note.value);
+   if(url)draft.href=url;else draft.removeAttribute('href');
+   draft.setAttribute('aria-disabled',String(!url));
+   copy.disabled=!url;
+   status.textContent=help;
+ };
+ note.addEventListener('input',update);
+ topic.addEventListener('change',update);
+ copy.addEventListener('click',async()=>{
+   try{
+     await navigator.clipboard.writeText(note.value.trim());
+     status.textContent='Copied. Paste your suggestion into an email to '+suggestionAddress+'.';
+   }catch{
+     note.focus();note.select();
+     status.textContent='Text selected. Choose Copy, then paste into your email.';
+   }
+ });
+ update();
 }
 function learningText(age,grade){return (grade==null?'Estimated US grade · ':'Selected · ')+gradeName(grade??Math.max(0,Math.min(12,age-5)))+(age<13?' · Hints for children under 13':' · No hints');}
 function notifications(){
@@ -1176,23 +1258,30 @@ const playInfo={
  'com.spotify.music':{rating:'Teen',about:'Streaming music, podcasts and audio programs. Some tracks and shows contain explicit material.'}
 };
 const examples=[
- {name:'Orbit Racers',pkg:'demo.orbit',category:'Racing',rating:'7+',about:'Race on space tracks and collect new cars. Includes optional in-game purchases.',style:'game'},
- {name:'Canvas Club',pkg:'demo.canvas',category:'Creative',rating:'12+',about:'Draw pictures, publish a gallery and comment on other artists’ work.',style:'art'},
- {name:'Forest Sounds',pkg:'demo.forest',category:'Audio',rating:'4+',about:'Play nature recordings and make your own sound mixes.',style:'music'},
- {name:'Talk Town',pkg:'demo.town',category:'Social',rating:'13+',about:'Share short videos and send messages in group chats.',style:'chat'}
+ {name:'Hill Climb Racing',pkg:'com.fingersoft.hillclimb',category:'Racing',rating:'Everyone',about:'Drive over steep hills, collect coins and upgrade vehicles.',style:'game'},
+ {name:'Sketchbook',pkg:'com.adsk.sketchbook',category:'Creative',rating:'Everyone',about:'Draw and paint with digital brushes and layers.',style:'art'},
+ {name:'Khan Academy',pkg:'org.khanacademy.android',category:'Education',rating:'Teen',about:'Watch lessons and practice skills in math, science and other subjects.',style:'game'},
+ {name:'Subway Surfers',pkg:'com.kiloo.subwaysurf',category:'Arcade',rating:'Everyone 10+',about:'Run along train tracks, dodge obstacles and collect coins.',style:'game'}
 ];
+function storeLink(pkg){
+ if(typeof pkg!=='string'||!/^[a-zA-Z]\w*(?:\.\w+)+$/.test(pkg)||/^demo\.(orbit|canvas|forest|town)$/.test(pkg))return '<small>Store listing unavailable</small>';
+ const href='https://play.google.com/store/apps/details?id='+encodeURIComponent(pkg);
+ const inApp=native()==='Android'||location.href==='file:///android_asset/index.html';
+ return `<a class="btn secondary storeLink" href="${href}" ${inApp?'':'target="_blank"'} rel="noopener noreferrer">${icon('ExternalLink',16)}View in app store</a>`;
+}
 function newPage(){
  const pendingApps=newFor(k);
  const sample=demo&&examples.some(a=>!k.apps.some(x=>x.pkg===a.pkg));
  return `<div class="stack"><section class="panel pad gap">
  <div class="spread wrapline"><div class="row">${tile('ShieldCheck','mint')}<div><h3>${k.hold!==false?'Approval required':'Review after installation'}</h3><small>${k.hold!==false?'New apps stay blocked until you approve them.':'New apps open unless you deny them or another rule applies.'}</small></div></div>${link('settings','Settings','Settings')}</div>
- ${demo?`<div class="spread wrapline"><span class="sub">Fictional apps and sample age ratings</span>${sample?btn('simulate','Simulate install','Download','secondary'):''}</div>`:'<p class="sub">Managed Android devices report eligible installations. For iPhones and iPads, enable Ask to Buy with Family Sharing. Unverified ratings are left blank.</p>'}
+ ${demo?`<div class="spread wrapline"><span class="sub">Sample installs · Check current ratings in Google Play</span>${sample?btn('simulate','Simulate install','Download','secondary'):''}</div>`:'<p class="sub">Managed Android devices report eligible installations. For iPhones and iPads, enable Ask to Buy with Family Sharing. Unverified ratings are left blank.</p>'}
  </section><div class="cards">${pendingApps.map(a=>{
- const info=(demo?examples.find(x=>x.pkg===a.pkg):playInfo[a.pkg])||{};
+ const info=playInfo[a.pkg]||examples.find(x=>x.pkg===a.pkg)||{};
  const denied=a.review==='denied';
  return `<article class="panel pad gap"><div class="spread"><div class="row">${appIcon(a)}<div class="break"><h2>${esc(a.name)}</h2><small>${esc(a.category||'App')} · ${esc(a.installed)}</small></div></div>${denied?pill('Denied','Ban','orange'):pill('Pending','Clock3','gold')}</div>
- <div class="row wrapline">${pill(info.rating?(demo?'Sample rating ':'US Play · ')+info.rating:'Rating unavailable','Shield')}${!demo&&a.pkg?`<a class="link" target="_blank" rel="noopener noreferrer" href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.pkg)}">Google Play details ${icon('ArrowUpRight',14)}</a>`:''}</div>
+ <div class="row wrapline">${pill(info.rating?'US Play · '+info.rating:'Rating unavailable','Shield')}</div>
  <p class="sub break">${esc(info.about||('Android reports '+(a.category||'an app')+'. Package ID '+a.pkg+'. Check the store description and content rating before approving.'))}</p>
+ ${storeLink(a.pkg)}
  <p class="hint ${!k.daily.skip&&(denied||k.hold!==false)?'warn':''}">${k.daily.skip?'Day pass active until midnight.':denied?'Blocked by parent. Approval required.':k.hold!==false?'Blocked until you approve.':'Available, subject to existing rules.'}</p>
  <div class="row">${denied?'':btn('appDecision:'+a.id+':no','Deny','Ban','secondary flex')}${btn('appDecision:'+a.id+':yes','Approve','Check','flex')}</div></article>`;
  }).join('')||`<article class="panel pad">${empty('CheckCheck','No apps waiting','Approved apps appear in App access.',link('go:home','Go to App access','ArrowRight'))}</article>`}</div></div>`;
@@ -1348,10 +1437,10 @@ function task(rid,i){
   sheet('task',esc(x.title),`<div class="gap">
   <div class="hint">${x.early?'Finish early to keep access to':'Unlocks'} ${esc(appNames(r))} when all required tasks are done.</div>
   ${quiz?`<div class="row">${tile('GraduationCap','violet')}<div><b>Level ${Core.levelOf(r.quiz)}/10 · ${r.quiz.count} questions</b><small>Get at least ${Math.ceil(r.quiz.count*r.quiz.pass/100)} correct to pass (${r.quiz.pass}%).</small></div></div>`:''}
-  ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:'Your parent approved this chore.'):x.state==='pending'?empty('Clock3','Sent for review','Your parent will check your photo.'):`
+  ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:x.photoRequired?'A parent approved this chore.':'Marked done without a photo.'):x.state==='pending'?empty('Clock3','Sent for review','Your parent will check your photo.'):`
   ${x.note?`<p class="hint warn">Note from parent · ${esc(x.note)}</p>`:''}
-  ${isParent()?`<p>${quiz?'Waiting for a passing score.':'Waiting for a photo from '+esc(k.name)+'.'}</p>${btn('edit:'+rid,'Edit rule','Pencil','secondary')}${demo?btn('switch','Try child view','Smartphone'):''}`:
-    quiz?btn('start:'+rid,'Start test','ArrowRight'):`<p>Finish the chore, then add a photo of your work. Keep people and personal details out of the picture.</p>
+  ${isParent()?`<p>${quiz?'Waiting for a passing score.':x.photoRequired?'Waiting for a photo from '+esc(k.name)+'.':esc(k.name)+' can mark this chore done without a photo.'}</p>${btn('edit:'+rid,'Edit rule','Pencil','secondary')}${demo?btn('switch','Try child view','Smartphone'):''}`:
+    quiz?btn('start:'+rid,'Start test','ArrowRight'):!x.photoRequired?`<p>No photo needed. Mark this chore done when you finish.</p>${btn('complete:'+rid+':'+i,'Mark done','Check')}`:`<p>Finish the chore, then add a photo of your work. Keep people and personal details out of the picture.</p>
     <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
     <button class="btn" data-do="submit:${rid}:${i}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`}`}</div>`);
 }
@@ -1413,7 +1502,7 @@ function menu(){
  const openApps=family.kids.reduce((n,c)=>n+newFor(c).length,0);
  const entries=[
    ['home','App Access','ShieldCheck','mint',p?'Set limits, assign learning tests and review everyday chores.':'Finish your tasks and check which apps are open.',p?(units(pending.length,'photo')+' to review · '+units(openApps,'new app')):v.done+' of '+units(v.tasks.length,'task')+' done'],
-   ['chores','Chores','ClipboardCheck','yellow',p?'Assign household tasks, set deadlines and review photos.':'See what’s due and send a photo when you finish.',review?units(review,'photo')+' awaiting review':progress],
+   ['chores','Chores','ClipboardCheck','yellow',p?'Assign household tasks, set deadlines and review photos.':'See what’s due and mark chores done or send photos.',review?units(review,'photo')+' awaiting review':progress],
    ['family','Family Management','UsersRound','violet',p?'Manage children, devices, school grades and emergency contacts.':'See your profile and device settings.',p?units(count,'child','children')+' · '+units(demo?count:devices.length,'device'):'Your device']
  ];
  return `<section class="hero welcome"><div class="tight"><div class="eyebrow">${today}</div><h1>${p?'Family home':'Hi, '+esc(k.name)+'!'}</h1>
@@ -1432,9 +1521,9 @@ function hub(){
 }
 function choreRow(item){
  const p=kidFor(item.kid),state=item.state;
- const status=state==='todo'&&item.due>t.date?'Upcoming':{todo:'To do',pending:'In review',retry:'Try again',done:'Approved',missed:'Missed',cancelled:'Canceled'}[state];
+ const status=state==='todo'&&item.due>t.date?'Upcoming':{todo:'To do',pending:'In review',retry:'Try again',done:item.photoRequired===false?'Done':'Approved',missed:'Missed',cancelled:'Canceled'}[state];
  const detail=Chores.open(item)?dueText(item.due,item.cutoff):state==='pending'?'Sent '+shortDate(item.sent.slice(0,10))+' · '+formatTime(item.sent.slice(-5)):shortDate(item.due);
- return `<button class="line" data-do="choreTask:${item.id}"><div class="profile">${avatar(p)}</div><div class="text"><b>${taskTitle(item)}</b><small>${esc(p.name)} · ${detail}</small></div>${pill(status,'',state==='done'?'green':state==='pending'?'gold':state==='cancelled'?'':'orange')}</button>`;
+ return `<button class="line" data-do="choreTask:${item.id}"><div class="profile">${avatar(p)}</div><div class="text"><b>${taskTitle(item)}</b><small>${esc(p.name)} · ${detail}${Chores.open(item)?item.photoRequired===false?' · No photo needed':' · Photo required':''}</small></div>${pill(status,'',state==='done'?'green':state==='pending'?'gold':state==='cancelled'?'':'orange')}</button>`;
 }
 function choreGroup(title,list){
  return list.length?`<section class="panel">${head(title,pill(list.length))}<div class="list">${list.map(choreRow).join('')}</div></section>`:'';
@@ -1446,21 +1535,21 @@ function choresPage(){
  const due=open.filter(x=>x.due===t.date),upcoming=open.filter(x=>x.due>t.date);
  const finished=rows.filter(x=>x.state==='done'&&x.due.startsWith(currentMonth()));
  const progress=`<section class="dailyChores"><div class="spread"><span class="eyebrow">Today’s progress</span>${icon('ClipboardCheck',24)}</div>
- <h2>${today.length?done+' of '+today.length+' approved':'No chores due today'}</h2>
- ${today.length?`<progress aria-label="Chores approved today" value="${done}" max="${today.length}"></progress>`:''}
+ <h2>${today.length?done+' of '+today.length+' done':'No chores due today'}</h2>
+ ${today.length?`<progress aria-label="Chores completed today" value="${done}" max="${today.length}"></progress>`:''}
  <p>${review.length?units(review.length,'photo')+' waiting for review':due.length?units(due.length,'chore')+' still to do':today.length&&done===today.length?'All done for today!':'Check the schedule for upcoming chores.'}</p></section>`;
  const summary=`<section class="panel pad gap"><div class="spread"><h2>${parent?'Chore plan':'My chores'}</h2>${tile('CalendarCheck','mint')}</div>
  ${parent&&plan?`<b>${units(plan.items.length,'chore')} · ${plan.recurring?'Repeats monthly':plan.month===currentMonth()?'This month only':'Saved template'}</b>`:''}
- <p class="sub">${parent?'Assign chores to one or more children. Review each photo separately.':'Send a separate photo for each chore before its deadline.'} These chores are separate from App Access.</p>
+ <p class="sub">${parent?'Choose whether each chore needs a photo for approval.':'Mark each chore done or send a photo before its deadline.'} These chores are separate from App Access.</p>
  <small>Deadlines follow ${esc(family.zone.replaceAll('_',' '))} time. Photos sent on time stay open for review.</small>
  ${rows.length?link('choreHistory','Chore history','CalendarDays'):''}</section>`;
- const work=choreGroup(parent?'Photos to review':'Waiting for review',review)+choreGroup('Due today',due)+choreGroup('Upcoming',upcoming)+choreGroup('Approved this month',finished);
+ const work=choreGroup(parent?'Photos to review':'Waiting for review',review)+choreGroup('Due today',due)+choreGroup('Upcoming',upcoming)+choreGroup('Completed this month',finished);
  const blank=`<div class="panel">${empty('ListChecks',rows.length?'No open chores':'No chores yet',parent?'Create or update your plan to assign a chore.':'Chores will appear here when your parent assigns them.',parent&&!plan?btn('chorePlan','Create plan','Plus'):'' )}</div>`;
  return `<div class="grid choreGrid"><div class="stack">${progress}${summary}${demo?btn('tomorrow','Advance to tomorrow','CalendarClock','secondary full'):''}</div><div class="stack">${work||blank}</div></div>`;
 }
 function choreHistory(){
  const rows=orderedChores().filter(x=>Chores.closed(x)||x.state==='done').reverse();
- sheet('choreHistory','Chore history',rows.map(choreRow).join('')||empty('CalendarDays','No history yet','Approved, missed and canceled chores will appear here.'));
+ sheet('choreHistory','Chore history',rows.map(choreRow).join('')||empty('CalendarDays','No history yet','Completed, missed and canceled chores will appear here.'));
 }
 
 ;
@@ -1477,6 +1566,7 @@ function choreItem(item={}){
  return `<section class="inset gap planItem" data-slot="${item.id||''}">
  <div class="spread"><b class="ordinal">Chore</b>${ib('choreRemove','Remove this chore','Trash2','danger')}</div>
  ${input('Chore','title','e.g. Dishes',80,item.title||'','required')}
+ ${photoSwitch(item.photoRequired)}
  <div class="tight"><div class="spread"><b class="small">Assign to</b><button type="button" data-do="choreAll" class="link">All children</button></div>
  <div class="choices">${family.kids.map(p=>choice('recipient',p.id,esc(p.name),kids.includes(p.id))).join('')}</div></div>
  ${dayPicker(item)}
@@ -1491,12 +1581,12 @@ function chorePlanner(){
  const plan=family.chores?.plan;
  sheet('planner',plan?'Edit chore plan':'Create chore plan',form('choreForm',`
  <input type="hidden" name="rev" value="${plan?.rev||''}">
- <p class="sub">Chores open on their due day in ${esc(family.zone.replaceAll('_',' '))}. Each assignment needs its own photo. Add a row for each day you want to schedule.</p>
+ <p class="sub">Chores open on their due day in ${esc(family.zone.replaceAll('_',' '))}. Keep Require photo on to review each picture. Turn it off to let your child mark the chore done without approval.</p>
  <div id="planItems" class="gap">${(plan?.items||[{}]).map(choreItem).join('')}</div>
  ${btn('choreAdd','Add another chore','Plus','secondary')}
  ${switchRow('recurring','Repeat this plan monthly',plan?.recurring||false)}
  <small>For shorter months, dates beyond the last day use that last day. Past dates in a repeating plan start next month.</small>
- ${plan?'<small>Edits update open assignments. Submitted, approved, missed and canceled chores keep their records. Add a new row to assign one again.</small>':''}
+ ${plan?'<small>Edits update open assignments. Submitted, completed, missed and canceled chores keep their records. Add a new row to assign one again.</small>':''}
  <div id="planCount" class="hint" aria-live="polite"></div>
  ${submit('Save plan','Check')}`));
  updatePlan();
@@ -1505,7 +1595,7 @@ function readPlan(){
  const fd=new FormData($('#choreForm'));
  const items=$$('.planItem').map(row=>{
   const get=name=>row.querySelector('[name="'+name+'"]').value;
-  return {id:row.dataset.slot,title:get('title'),cutoff:row.querySelector('[name=endCustom]').checked?get('cutoff'):'',count:+get('count'),day:+get('day'),kids:[...row.querySelectorAll('[name=recipient]:checked')].map(e=>e.value)};
+  return {id:row.dataset.slot,title:get('title'),photoRequired:row.querySelector('[name=photoRequired]').checked,cutoff:row.querySelector('[name=endCustom]').checked?get('cutoff'):'',count:+get('count'),day:+get('day'),kids:[...row.querySelectorAll('[name=recipient]:checked')].map(e=>e.value)};
  });
  return {items,recurring:fd.has('recurring')};
 }
@@ -1521,7 +1611,8 @@ function updatePlan(){
  });
  try{
    const {total}=Chores.normalize(plan.items,family.kids);
-   $('#planCount').textContent=units(total,'assignment')+(plan.recurring?' per month':' this month')+' · Each photo is reviewed separately.';
+   const photos=plan.items.reduce((sum,x)=>sum+(x.photoRequired?x.count*x.kids.length:0),0);
+   $('#planCount').textContent=units(total,'assignment')+(plan.recurring?' per month':' this month')+' · '+units(photos,'photo')+' required';
  }catch(e){$('#planCount').textContent=e.message}
 }
 function choreTask(id){
@@ -1531,18 +1622,19 @@ function choreTask(id){
  const p=kidFor(x.kid);
  let action='';
  if(Chores.closed(x))action=empty('LockKeyhole',x.state==='cancelled'?'Chore canceled':'Deadline passed','This assignment is closed.');
- else if(x.state==='done')action=empty('CircleCheck','Chore approved',x.completed?'Approved on '+esc(x.completed):'All done.');
+ else if(x.state==='done')action=empty('CircleCheck',x.photoRequired===false?'Chore completed':'Chore approved',x.completed?(x.photoRequired===false?'Marked done on ':'Approved on ')+esc(x.completed):'All done.');
  else if(x.due>t.date)action=`<div class="hint">This chore opens on ${shortDate(x.due)} and closes at ${endText(x.cutoff)}.</div>`;
  else if(x.state==='pending'){
    const late=Chores.expired(x,t);
    action=isParent()?`<div class="hint">Submitted ${esc(x.sent)}${late?'. The photo arrived on time. If you decline it now, the chore will close.':''}</div>
    ${photo(x.photo)}${input('Note if sending back','choreNote','Optional instructions',120)}
    <div class="pair">${btn('choreReject:'+id+':'+x.proof,late?'Decline and close':'Send back','RotateCcw','secondary')}${btn('choreApprove:'+id+':'+x.proof,'Approve','Check')}</div>`:empty('Clock','Waiting for review','Your parent will check your photo.');
- }else if(isParent())action=`<p class="sub">Waiting for ${esc(p.name)} to send a photo.</p>${demo?btn('choreTry:'+x.kid,'Try as '+esc(p.name),'Smartphone','secondary'):''}`;
+ }else if(isParent())action=`<p class="sub">Waiting for ${esc(p.name)} to ${x.photoRequired===false?'mark this chore done. No photo needed.':'send a photo.'}</p>${demo?btn('choreTry:'+x.kid,'Try as '+esc(p.name),'Smartphone','secondary'):''}`;
+ else if(x.photoRequired===false)action=`<p class="sub">No photo needed. Finish before ${endText(x.cutoff)}, then mark this chore done.</p>${btn('choreComplete:'+id,'Mark done','Check')}`;
  else action=`<p class="sub">Send a photo before ${endText(x.cutoff)}. Keep people and private details out of the photo.</p>
   <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
   <button class="btn" data-do="choreSubmit:${id}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`;
- sheet('choreTask:'+id+':'+x.state+':'+(x.proof||''),esc(x.title),`<div class="gap"><div class="row"><div class="profile">${avatar(p)}</div><div><b>${esc(p.name)}</b><small>${shortDate(x.due)} · ${endText(x.cutoff)} · ${x.n} of ${x.count}</small></div></div>${x.note?`<div class="hint warn">${esc(x.note)}</div>`:''}${action}</div>`);
+ sheet('choreTask:'+id+':'+x.state+':'+(x.proof||'')+':'+(x.photoRequired!==false),esc(x.title),`<div class="gap"><div class="row"><div class="profile">${avatar(p)}</div><div><b>${esc(p.name)}</b><small>${shortDate(x.due)} · ${endText(x.cutoff)} · ${x.n} of ${x.count}</small></div></div>${x.note?`<div class="hint warn">${esc(x.note)}</div>`:''}${action}</div>`);
 }
 let cancelSelection=null;
 function removalList(){
@@ -1581,7 +1673,8 @@ async function choreAction(op,id,arg,button){
   case 'choreRemove':button.closest('.planItem').remove();return updatePlan();
   case 'choreTask':return choreTask(id);
   case 'choreTry':if(demo){demoStore.id=id;demoStore.role='child';closeSheet();syncDemo()}return;
-  case 'choreApprove':case 'choreReject':case 'choreSubmit':{
+  case 'choreComplete':await act({op:'choreComplete',item:id});closeSheet();return notify('Chore marked done.');
+   case 'choreApprove':case 'choreReject':case 'choreSubmit':{
     const row=allChores().find(x=>x.id===id);
     if(!row)throw Error('Reopen the chore list.');
     const send=op==='choreSubmit',approve=op==='choreApprove';
@@ -1632,7 +1725,7 @@ async function dispatch(action,button){
       await act({op:'skip',on:false});return notify('Day pass ended.');
   case 'skipOn':await act({op:'skip',on:true});closeSheet();return notify('Full access until midnight.');
   case 'moreNumbers':$('#numbers').insertAdjacentHTML('beforeend',contactField());return $('#numbers input:last-child').focus();
-  case 'moreChores':$('#choreFields').insertAdjacentHTML('beforeend',choreField($$('#choreFields input').length));return $('#choreFields .row:last-child input').focus();
+  case 'moreChores':$('#choreFields').insertAdjacentHTML('beforeend',choreField($('#choreFields .accessChore').length));return $('#choreFields .accessChore:last-child [name=chore]').focus();
   case 'emergency':{
     $('#safety').innerHTML=`<b>Add a trusted adult’s full number</b>${contactField()}${btn('saveNumber','Save emergency number','Check','secondary')}<small>Emergency services are always exempt.</small>`;
     return $('#safety input').focus();
@@ -1683,6 +1776,7 @@ async function dispatch(action,button){
     closeSheet();return notify(arg==='yes'?'Chore approved.':'Sent back for another try.');
   }
   case 'task':return task(id,Number(arg));
+  case 'complete':await act({op:'complete',rid:id,i:Number(arg)});closeSheet();return notify('Chore marked done.');
   case 'submit':await act({op:'submit',rid:id,i:Number(arg),photo:photoData});photoData='';closeSheet();return notify('Photo sent for approval.');
   case 'start':session={...await act({op:'start',rid:id}),rid:id,answers:[],index:0,pass:k.rules.find(r=>r.id===id).quiz.pass};return question();
   case 'answer':session.answers[session.index]=Number(id);return question();
@@ -1741,12 +1835,15 @@ async function submitForm(el){
    closeSheet();return notify('Settings saved.');
  }
  if(el.id==='editorForm'){
-   const chores=data.type==='quiz'?[]:all('chore').map(s=>s.trim()).filter(Boolean);
+   const rows=data.type==='quiz'?[]:$('#choreFields .accessChore').map(row=>({
+     title:row.querySelector('[name=chore]').value.trim(),photo:row.querySelector('[name=photoRequired]').checked
+   })).filter(x=>x.title);
+   const chores=rows.map(x=>x.title),chorePhotos=rows.map(x=>x.photo);
    Core.need(data.type==='quiz'||chores.length,'Enter at least one chore.');
    const quiz=data.type==='chores'?null:{difficulty:+data.difficulty,count:+data.count,pass:+data.pass,subjects:all('subjects')};
    const minutes=data.trigger==='usage'?Number(data.hours)*60+Number(data.minutes):0;
    Core.need(data.trigger!=='usage'||minutes>0,'Usage must be at least one minute.');
-   const rule={name:data.name.trim()||chores[0]?.slice(0,60)||quiz.subjects.join(' + ')+' test',targets:data.all?['all']:all('apps'),chores,quiz,once:data.repeat==='today',days:data.repeat==='custom'?all('days').map(Number):Core.allDays,minutes,time:data.trigger==='time'?data.time:'00:00'};
+   const rule={name:data.name.trim()||chores[0]?.slice(0,60)||quiz.subjects.join(' + ')+' test',targets:data.all?['all']:all('apps'),chores,chorePhotos,quiz,once:data.repeat==='today',days:data.repeat==='custom'?all('days').map(Number):Core.allDays,minutes,time:data.trigger==='time'?data.time:'00:00'};
    const result=await act({op:'save',rid:data.rid,rule});
    closeSheet();return notify(v.entries.find(x=>x.rule.id===result.rid)?.locked?'Rule active. Tasks are due now.':'Rule saved.');
  }

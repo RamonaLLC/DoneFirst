@@ -30,7 +30,7 @@ function betaHelp(){
  sheet('betaHelp','Try it on two phones',\`<div class="gap betaHelp">
  <div class="inset gap"><h3>1. Link the second phone</h3><p>Open this same private link on your other phone with the same ChatGPT account. Choose Child device and enter your test parent login. Choose a child, then tap Link device.</p>
  <details><summary>Show QR code for the other phone</summary><img src="/link.png" width="245" height="245" alt="Scan to open the DoneFirst private beta"><p>Sign in to ChatGPT on both phones using the site owner’s account. The QR code contains only the site address.</p></details></div>
- <div class="inset gap"><h3>2. Assign a task</h3><p>In App Access, choose Puzzle game, then Assign a test or chore now. Tap Assign rule. Open App Access on the child phone and look under Today’s tasks. Use a sample image for photo approval.</p></div>
+ <div class="inset gap"><h3>2. Assign a task</h3><p>In App Access, choose Puzzle game, then Assign a test or chore now. Tap Assign rule. Open App Access on the child phone and look under Today’s tasks. Use a sample image for photo approval or turn off Require photo for a chore so the child can mark it done directly.</p></div>
  <div class="inset gap"><h3>3. Try a time limit</h3><p>For Video player, set Starts to After usage and enter 1 hour. Open its details and add 30 minutes of test usage. Complete the task early or add 30 more minutes to see the block.</p></div>
  <p>Use New apps to simulate an install. In Chores, assign tasks and choose a cutoff for each one. Save the plan to share it with your children. Remove chore lets you cancel assignments. This web beta syncs while open. It cannot monitor or block other apps, calls or texts.</p><p>Use test details only. Try Chrome on Android. Keep both devices in your control while signed in to ChatGPT.</p>
  <div class="inset gap">\${btn('betaCheck','Check connection','RefreshCw','secondary')}<p role="status" id="betaConnection">Checks private storage with a temporary record. Your family data stays unchanged.</p></div>
@@ -64,8 +64,7 @@ change("${!native()?link('preview','Explore the sample family','Eye'):''}",'<p c
 change('<section class="hero welcome">','<div class="betaBar"><span class="betaTag">Private beta · ${p?"Parent":"Child"}</span>${link("betaHelp","Testing guide","Info")}</div><section class="hero welcome">');
 change("case 'simulate':if(demo){simulateInstall();syncDemo();notify('New app added for review.')}return;","case 'simulate':await act({op:'betaInstall'});return notify('Test app added for review.');");
 change('const sample=demo&&examples.some','const sample=examples.some');
-change('${demo?`<div class="spread wrapline"><span class="sub">Fictional apps','${isParent()?`<div class="spread wrapline"><span class="sub">Fictional apps');
-change('(demo?examples.find',"(a.pkg?.startsWith('demo.')?examples.find");
+change('${demo?`<div class="spread wrapline"><span class="sub">Sample installs','${isParent()?`<div class="spread wrapline"><span class="sub">Sample installs');
 change("${demo&&!['calls','texts'].includes(id)?","${!['calls','texts'].includes(id)?");
 change('Preview usage ·','Simulated usage ·');
 change(/case 'use':\{[\s\S]*?const active=v\.apps/,`case 'use':{

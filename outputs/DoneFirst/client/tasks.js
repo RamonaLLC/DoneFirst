@@ -8,10 +8,10 @@ function task(rid,i){
   sheet('task',esc(x.title),`<div class="gap">
   <div class="hint">${x.early?'Finish early to keep access to':'Unlocks'} ${esc(appNames(r))} when all required tasks are done.</div>
   ${quiz?`<div class="row">${tile('GraduationCap','violet')}<div><b>Level ${Core.levelOf(r.quiz)}/10 · ${r.quiz.count} questions</b><small>Get at least ${Math.ceil(r.quiz.count*r.quiz.pass/100)} correct to pass (${r.quiz.pass}%).</small></div></div>`:''}
-  ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:'Your parent approved this chore.'):x.state==='pending'?empty('Clock3','Sent for review','Your parent will check your photo.'):`
+  ${x.state==='done'?empty('CircleCheck','Completed',quiz?'Score '+x.score+' out of '+r.quiz.count:x.photoRequired?'A parent approved this chore.':'Marked done without a photo.'):x.state==='pending'?empty('Clock3','Sent for review','Your parent will check your photo.'):`
   ${x.note?`<p class="hint warn">Note from parent · ${esc(x.note)}</p>`:''}
-  ${isParent()?`<p>${quiz?'Waiting for a passing score.':'Waiting for a photo from '+esc(k.name)+'.'}</p>${btn('edit:'+rid,'Edit rule','Pencil','secondary')}${demo?btn('switch','Try child view','Smartphone'):''}`:
-    quiz?btn('start:'+rid,'Start test','ArrowRight'):`<p>Finish the chore, then add a photo of your work. Keep people and personal details out of the picture.</p>
+  ${isParent()?`<p>${quiz?'Waiting for a passing score.':x.photoRequired?'Waiting for a photo from '+esc(k.name)+'.':esc(k.name)+' can mark this chore done without a photo.'}</p>${btn('edit:'+rid,'Edit rule','Pencil','secondary')}${demo?btn('switch','Try child view','Smartphone'):''}`:
+    quiz?btn('start:'+rid,'Start test','ArrowRight'):!x.photoRequired?`<p>No photo needed. Mark this chore done when you finish.</p>${btn('complete:'+rid+':'+i,'Mark done','Check')}`:`<p>Finish the chore, then add a photo of your work. Keep people and personal details out of the picture.</p>
     <div id="uploadPreview"></div><label class="btn secondary">${icon('Camera',19)} Take or choose a photo<input id="upload" type="file" accept="image/*" hidden></label>
     <button class="btn" data-do="submit:${rid}:${i}" id="sendPhoto" disabled>${icon('Send',18)} Send to parent</button>`}`}</div>`);
 }

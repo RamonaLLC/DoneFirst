@@ -65,12 +65,10 @@ public final class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view,String address){if(url.equals(address))openRule(getIntent());}
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r) {
-                Uri link=r.getUrl();
-                if(!preview&&r.hasGesture()&&"https".equals(link.getScheme())&&"play.google.com".equals(link.getHost())&&"/store/apps/details".equals(link.getPath())){
-                    try {startActivity(new Intent(Intent.ACTION_VIEW,link));}catch(ActivityNotFoundException ignored){}
-                    return true;
-                }
-                return !url.equals(r.getUrl().toString());
+                String target=r.getUrl().toString();
+                if(url.equals(target))return false;
+                if(r.isForMainFrame()&&r.hasGesture()&&url.equals(v.getUrl()))openParentLink(target);
+                return true;
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r) {
                 String address=r.getUrl().toString();
@@ -96,6 +94,32 @@ public final class MainActivity extends Activity {
                 if(!isFinishing()&&!isDestroyed()){if(saved)page.loadUrl(url,java.util.Collections.singletonMap("X-DoneFirst-Link",WifiEntry.ticket(this)));else showLinkError();}
             });
         }else page.loadUrl(url);
+    }
+    // Only these two user-initiated actions may leave the DoneFirst WebView.
+    private void openParentLink(String target){
+        final String play="https://play.google.com/store/apps/details?id=";
+        final String draft="mailto:revenantservicesinc@gmail.com?subject=";
+        if(target.startsWith(play)){
+            String pkg=target.substring(play.length());
+            if(!pkg.matches("[A-Za-z]\\w*(?:\\.\\w+)+"))return;
+            Uri listing=Uri.parse(play+pkg);
+            try{
+                startActivity(new Intent(Intent.ACTION_VIEW,listing).setPackage("com.android.vending"));
+            }catch(ActivityNotFoundException|SecurityException unavailable){
+                try{startActivity(new Intent(Intent.ACTION_VIEW,listing));}
+                catch(ActivityNotFoundException|SecurityException e){toast("No Google Play app or browser is available.");}
+            }
+        }else if(target.startsWith(draft)){
+            String[] fields=target.substring(draft.length()).split("&",-1);
+            if(fields.length!=2||!fields[1].startsWith("body=")||target.contains("#"))return;
+            String subject=Uri.decode(fields[0]),body=Uri.decode(fields[1].substring(5));
+            if(!subject.matches("DoneFirst suggestion - [A-Za-z ]{1,40}")||body.trim().isEmpty()||body.length()>1500)return;
+            Uri email=Uri.parse(draft+Uri.encode(subject)+"&body="+Uri.encode(body));
+            Intent intent=new Intent(Intent.ACTION_SENDTO,email)
+                .putExtra(Intent.EXTRA_SUBJECT,subject).putExtra(Intent.EXTRA_TEXT,body);
+            try{startActivity(intent);}
+            catch(ActivityNotFoundException|SecurityException e){toast("No email app available. Copy your suggestion and use webmail.");}
+        }
     }
     private void showLinkError(){
         if(isFinishing()||isDestroyed())return;

@@ -11,6 +11,7 @@ function settings(section=''){
  const age=k.age||10;
  sheet('settings','Family settings',`<div class="gap">
  ${portraitControls(k)}
+ ${suggestionPanel()}
  ${form('settingsForm',`
  <section class="tight"><h3>Learning profile</h3><div class="pair">${select('age','Age',Array.from({length:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
  <p id="gradeInfo" class="sub">${learningText(age,k.grade)}</p>
@@ -26,7 +27,51 @@ function settings(section=''){
  ${!demo&&native()?btn('alertsOn','Allow device notifications','Bell','secondary'):''}</section>
  ${submit('Save settings')}`)}
  ${preview||btn('account:code','Get a recovery code','ShieldCheck','secondary')+btn('logout','Sign out','LogOut','secondary')+link('account:erase','Delete family account','Trash2')}</div>`);
+ bindSuggestionPanel();
  if(section)$('#'+section)?.scrollIntoView({block:'start'});
+}
+const suggestionAddress='revenantservicesinc@gmail.com';
+const suggestionTopics=['General','App access','Chores','Learning tests','Family management','New apps','Notifications'];
+function suggestionPanel(){
+ return `<details class="inset suggestion">
+ <summary class="row">${icon('Lightbulb',21)}<span class="flex">Suggest a change</span>${icon('ChevronDown',18)}</summary>
+ <div class="form">
+ ${select('topic','What would you like to improve?',suggestionTopics,'General')}
+ <label>Your suggestion<textarea id="suggestionText" rows="4" maxlength="750" placeholder="What would you change and how would it help?" aria-describedby="suggestionHelp" autocomplete="off"></textarea></label>
+ <p class="sub break" id="suggestionHelp">Leave out personal details. Review your draft and tap Send in your email app to email <b>${suggestionAddress}</b>.</p>
+ <div class="row wrapline"><a class="btn flex" id="suggestionDraft" aria-disabled="true">${icon('Send',16)}Open email draft</a>
+ <button class="btn secondary" type="button" id="copySuggestion" disabled>Copy suggestion</button></div>
+ <small role="status" id="suggestionStatus">No email app? Copy your suggestion and use webmail.</small>
+ </div></details>`;
+}
+function suggestionLink(topic,message){
+ const body=message.trim().replace(/\r?\n/g,'\r\n');
+ if(!body||!suggestionTopics.includes(topic))return '';
+ const subject='DoneFirst suggestion - '+topic;
+ return 'mailto:'+suggestionAddress+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body.toWellFormed?.()??body);
+}
+function bindSuggestionPanel(){
+ const note=$('#suggestionText'),topic=$('.suggestion select'),draft=$('#suggestionDraft'),copy=$('#copySuggestion'),status=$('#suggestionStatus');
+ const help=status.textContent;
+ const update=()=>{
+   const url=suggestionLink(topic.value,note.value);
+   if(url)draft.href=url;else draft.removeAttribute('href');
+   draft.setAttribute('aria-disabled',String(!url));
+   copy.disabled=!url;
+   status.textContent=help;
+ };
+ note.addEventListener('input',update);
+ topic.addEventListener('change',update);
+ copy.addEventListener('click',async()=>{
+   try{
+     await navigator.clipboard.writeText(note.value.trim());
+     status.textContent='Copied. Paste your suggestion into an email to '+suggestionAddress+'.';
+   }catch{
+     note.focus();note.select();
+     status.textContent='Text selected. Choose Copy, then paste into your email.';
+   }
+ });
+ update();
 }
 function learningText(age,grade){return (grade==null?'Estimated US grade · ':'Selected · ')+gradeName(grade??Math.max(0,Math.min(12,age-5)))+(age<13?' · Hints for children under 13':' · No hints');}
 function notifications(){
@@ -41,23 +86,30 @@ const playInfo={
  'com.spotify.music':{rating:'Teen',about:'Streaming music, podcasts and audio programs. Some tracks and shows contain explicit material.'}
 };
 const examples=[
- {name:'Orbit Racers',pkg:'demo.orbit',category:'Racing',rating:'7+',about:'Race on space tracks and collect new cars. Includes optional in-game purchases.',style:'game'},
- {name:'Canvas Club',pkg:'demo.canvas',category:'Creative',rating:'12+',about:'Draw pictures, publish a gallery and comment on other artists’ work.',style:'art'},
- {name:'Forest Sounds',pkg:'demo.forest',category:'Audio',rating:'4+',about:'Play nature recordings and make your own sound mixes.',style:'music'},
- {name:'Talk Town',pkg:'demo.town',category:'Social',rating:'13+',about:'Share short videos and send messages in group chats.',style:'chat'}
+ {name:'Hill Climb Racing',pkg:'com.fingersoft.hillclimb',category:'Racing',rating:'Everyone',about:'Drive over steep hills, collect coins and upgrade vehicles.',style:'game'},
+ {name:'Sketchbook',pkg:'com.adsk.sketchbook',category:'Creative',rating:'Everyone',about:'Draw and paint with digital brushes and layers.',style:'art'},
+ {name:'Khan Academy',pkg:'org.khanacademy.android',category:'Education',rating:'Teen',about:'Watch lessons and practice skills in math, science and other subjects.',style:'game'},
+ {name:'Subway Surfers',pkg:'com.kiloo.subwaysurf',category:'Arcade',rating:'Everyone 10+',about:'Run along train tracks, dodge obstacles and collect coins.',style:'game'}
 ];
+function storeLink(pkg){
+ if(typeof pkg!=='string'||!/^[a-zA-Z]\w*(?:\.\w+)+$/.test(pkg)||/^demo\.(orbit|canvas|forest|town)$/.test(pkg))return '<small>Store listing unavailable</small>';
+ const href='https://play.google.com/store/apps/details?id='+encodeURIComponent(pkg);
+ const inApp=native()==='Android'||location.href==='file:///android_asset/index.html';
+ return `<a class="btn secondary storeLink" href="${href}" ${inApp?'':'target="_blank"'} rel="noopener noreferrer">${icon('ExternalLink',16)}View in app store</a>`;
+}
 function newPage(){
  const pendingApps=newFor(k);
  const sample=demo&&examples.some(a=>!k.apps.some(x=>x.pkg===a.pkg));
  return `<div class="stack"><section class="panel pad gap">
  <div class="spread wrapline"><div class="row">${tile('ShieldCheck','mint')}<div><h3>${k.hold!==false?'Approval required':'Review after installation'}</h3><small>${k.hold!==false?'New apps stay blocked until you approve them.':'New apps open unless you deny them or another rule applies.'}</small></div></div>${link('settings','Settings','Settings')}</div>
- ${demo?`<div class="spread wrapline"><span class="sub">Fictional apps and sample age ratings</span>${sample?btn('simulate','Simulate install','Download','secondary'):''}</div>`:'<p class="sub">Managed Android devices report eligible installations. For iPhones and iPads, enable Ask to Buy with Family Sharing. Unverified ratings are left blank.</p>'}
+ ${demo?`<div class="spread wrapline"><span class="sub">Sample installs · Check current ratings in Google Play</span>${sample?btn('simulate','Simulate install','Download','secondary'):''}</div>`:'<p class="sub">Managed Android devices report eligible installations. For iPhones and iPads, enable Ask to Buy with Family Sharing. Unverified ratings are left blank.</p>'}
  </section><div class="cards">${pendingApps.map(a=>{
- const info=(demo?examples.find(x=>x.pkg===a.pkg):playInfo[a.pkg])||{};
+ const info=playInfo[a.pkg]||examples.find(x=>x.pkg===a.pkg)||{};
  const denied=a.review==='denied';
  return `<article class="panel pad gap"><div class="spread"><div class="row">${appIcon(a)}<div class="break"><h2>${esc(a.name)}</h2><small>${esc(a.category||'App')} · ${esc(a.installed)}</small></div></div>${denied?pill('Denied','Ban','orange'):pill('Pending','Clock3','gold')}</div>
- <div class="row wrapline">${pill(info.rating?(demo?'Sample rating ':'US Play · ')+info.rating:'Rating unavailable','Shield')}${!demo&&a.pkg?`<a class="link" target="_blank" rel="noopener noreferrer" href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.pkg)}">Google Play details ${icon('ArrowUpRight',14)}</a>`:''}</div>
+ <div class="row wrapline">${pill(info.rating?'US Play · '+info.rating:'Rating unavailable','Shield')}</div>
  <p class="sub break">${esc(info.about||('Android reports '+(a.category||'an app')+'. Package ID '+a.pkg+'. Check the store description and content rating before approving.'))}</p>
+ ${storeLink(a.pkg)}
  <p class="hint ${!k.daily.skip&&(denied||k.hold!==false)?'warn':''}">${k.daily.skip?'Day pass active until midnight.':denied?'Blocked by parent. Approval required.':k.hold!==false?'Blocked until you approve.':'Available, subject to existing rules.'}</p>
  <div class="row">${denied?'':btn('appDecision:'+a.id+':no','Deny','Ban','secondary flex')}${btn('appDecision:'+a.id+':yes','Approve','Check','flex')}</div></article>`;
  }).join('')||`<article class="panel pad">${empty('CheckCheck','No apps waiting','Approved apps appear in App access.',link('go:home','Go to App access','ArrowRight'))}</article>`}</div></div>`;

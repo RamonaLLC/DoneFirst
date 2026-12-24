@@ -12,3 +12,22 @@
 @media(max-width:490px){.bar .actions{gap:6px}.bar .switch{padding:0 6px;font-size:11px}.notesShortcut{font-size:12px}.bar .brand{gap:3px}.bar .brand>svg{width:29px}.portraitEditor .row{gap:10px}.uploadLabel,.portraitEditor .link{font-size:13px}}
 @media(max-width:380px){.bar .logo{font-size:17px}.bar .actions{gap:5px}.bar .switch{padding:0 5px}.bar .profile .avatar,.bar .round{width:31px;height:31px}.bar .bell{width:26px}.bar .brand>svg{width:24px}.portraitImage .avatar{width:58px;height:58px}}
 @media(max-width:338px){.bar .logo{font-size:16px}.bar .actions{gap:3px}.bar .switch{font-size:10px}.bar .brand>svg{width:20px}}
+
+/* Parent recommendations and store links */
+.suggestion{background:var(--mint);padding:0;min-width:0}
+.suggestion summary{color:var(--dark);font-weight:680;cursor:pointer;list-style:none;padding:15px}
+.suggestion summary::-webkit-details-marker{display:none}
+.suggestion[open] summary svg:last-child{transform:rotate(180deg)}
+.suggestion .form{padding:0 15px 15px;gap:12px}
+.suggestion textarea{resize:vertical;min-height:94px}
+.suggestion .sub,.suggestion small{color:#425e57}
+.suggestion .row.wrapline>*{flex:1 1 150px}
+a.btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none}
+a.btn[aria-disabled="true"]{opacity:.52;cursor:default}
+a.storeLink{color:var(--dark)}
+.accessChore{border-bottom:1px solid var(--line);padding:4px 0}
+.accessChore:last-child{border-bottom:0}
+.form .photoSwitch{cursor:pointer;border:none;font-size:14px;color:var(--fg);padding:8px 0;min-height:44px}
+.accessChore .photoSwitch{margin-left:36px}
+.photoSwitch svg{color:var(--green);margin-right:4px}
+.photoSwitch input{flex:none}

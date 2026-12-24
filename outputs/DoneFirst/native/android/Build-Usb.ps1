@@ -28,7 +28,7 @@ try{
 Set-Content -LiteralPath "$build/res/xml/usb_security.xml" -Encoding utf8 -Value '<network-security-config><base-config cleartextTrafficPermitted="false"><trust-anchors><certificates src="@raw/usb_test"/></trust-anchors></base-config></network-security-config>'
 Set-Content -LiteralPath "$build/res/values/config.xml" -Encoding utf8 -Value '<resources><string name="origin" translatable="false">https://127.0.0.1:4322</string></resources>'
 $manifest=Get-Content -Raw -LiteralPath "$src/AndroidManifest.xml"
-$manifest=$manifest.Replace('<manifest ','<manifest package="family.daykey.usbbeta" android:versionCode="6" android:versionName="0.6-usb" ').Replace('  <uses-permission android:name="android.permission.INTERNET"/>','  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/><uses-permission android:name="android.permission.INTERNET"/>')
+$manifest=$manifest.Replace('<manifest ','<manifest package="family.daykey.usbbeta" android:versionCode="7" android:versionName="0.7-usb" ').Replace('  <uses-permission android:name="android.permission.INTERNET"/>','  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/><uses-permission android:name="android.permission.INTERNET"/>')
 $manifest=$manifest.Replace('android:name=".','android:name="family.daykey.app.').Replace('android:label="DoneFirst"','android:label="DoneFirst USB" android:networkSecurityConfig="@xml/usb_security"')
 Set-Content -LiteralPath "$build/AndroidManifest.xml" -Value $manifest -Encoding utf8
 & "$tools/aapt2.exe" compile --dir "$build/res" -o "$build/resources.zip"

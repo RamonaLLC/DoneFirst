@@ -4,7 +4,7 @@ This is a single-process pilot for a controlled test environment. The current na
 
 ## Android Wi-Fi build
 
-[Wi-Fi setup and build notes](WIFI.md) cover the private network launcher and signed Android app. The Wi-Fi build uses a separate native launcher, an app-specific trust anchor and a one-use pairing code. The owner must explicitly start the PC service and select the interface. No device or server tests were run for version 0.6.
+[Wi-Fi setup and build notes](WIFI.md) cover the private network launcher and signed Android app. The Wi-Fi build uses a separate native launcher, an app-specific trust anchor and a one-use pairing code. The owner must explicitly start the PC service and select the interface. The Android packages have not been tested on a physical device.
 
 ## Android USB test build
 
@@ -81,7 +81,7 @@ The in-app bell keeps up to 80 recent parent events. Choose a child under **Fami
 
 ## Household chores
 
-Saving a plan creates assignments per child, day and occurrence in the family time zone. The server checks the current plan revision, parent and child permissions, cutoff and photo identifier. An on-time submission stays pending after its deadline. Declining a late review closes that occurrence. Changes to household chores never change app lock state.
+Saving a plan creates assignments per child, day and occurrence in the family time zone. The server checks the current plan revision, parent and child permissions, cutoff and photo identifier. With **Require photo** off, the server allows the assigned child to mark the chore done directly. The default for older assignments and rules is to require a photo. An on-time submission stays pending after its deadline. Declining a late review closes that occurrence. Changes to household chores never change app lock state.
 
 The shared calendar imports older assignments and keeps only scheduling, progress and review fields. Existing protected storage and the original signing identities stay outside the distribution.
 

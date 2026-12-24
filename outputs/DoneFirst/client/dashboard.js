@@ -1,8 +1,8 @@
 function render(){
   if(panel.startsWith('choreTask:')){
-    const [,id,state,proof]=panel.split(':');
+    const [,id,state,proof,mode]=panel.split(':');
     const row=family.chores?.items.find(x=>x.id===id);
-    if(!row||row.state!==state||(row.proof||'')!==proof){photoData='';closeSheet();if(!working)notify('This chore has changed. Check the updated list.')}
+    if(!row||row.state!==state||(row.proof||'')!==proof||mode!==String(row.photoRequired!==false)){photoData='';closeSheet();if(!working)notify('This chore has changed. Check the updated list.')}
   }
   queueMicrotask(popNotes);
   k=family.kids.find(x=>x.id===kidId)||family.kids[0];kidId=k.id;v=Core.view(k,t);
@@ -69,7 +69,7 @@ function taskRow(task){
   const r=k.rules.find(r=>r.id===rid),isTest=type==='quiz',ico=isTest?(r.quiz.subjects.length>1?'BookOpen':({Math:'Calculator',Science:'FlaskConical',Reading:'BookOpen',Geography:'Globe'})[r.quiz.subjects]):/bed/i.test(title)?'BedDouble':/feed|walk/i.test(title)?'PawPrint':/toy/i.test(title)?'Shapes':'ClipboardCheck';
   const sym={done:'CircleCheck',pending:'Clock3',todo:'Circle',retry:'RotateCcw'}[state];
   const desc=state==='pending'?'Waiting for approval':state==='done'?'Completed':state==='retry'?'Needs another try':task.early?'Available early':isTest?'Level '+Core.levelOf(r.quiz)+' · '+r.quiz.count+' questions':appNames(r);
-  return `<button class="line taskLine ${state==='done'?'complete':'incomplete'}" data-do="task:${rid}:${i}">${tile(ico,isTest?'violet':i%2?'mint':'yellow')}<div class="text"><b>${esc(title)}</b><small>${esc(desc)}</small></div>${!isParent()&&['retry','todo'].includes(state)?pill('Start','ArrowRight','orange'):icon(sym,21,'status '+state)}</button>`;
+  return `<button class="line taskLine ${state==='done'?'complete':'incomplete'}" data-do="task:${rid}:${i}">${tile(ico,isTest?'violet':i%2?'mint':'yellow')}<div class="text"><b>${esc(title)}</b><small>${esc(desc)}${!isTest&&['todo','retry'].includes(state)?task.photoRequired?' · Photo required':' · No photo needed':''}</small></div>${!isParent()&&['retry','todo'].includes(state)?pill('Start','ArrowRight','orange'):icon(sym,21,'status '+state)}</button>`;
 }
 function taskList(){
  return `<section class="panel ${isParent()?'':'second'}">${head('Today’s tasks',pill(v.done+' / '+v.tasks.length,'',v.done===v.tasks.length?'green':'orange'))}<div class="list compact">${v.tasks.map(taskRow).join('')||empty('PartyPopper','Nothing due right now','Tasks appear when a rule starts.')}</div></section>`;

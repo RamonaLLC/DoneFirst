@@ -72,3 +72,20 @@ test('child cannot make parent decisions, change another child or skip days',()=
  for(const op of ['save','review','toggle','remove','addApp','addKid','rename'])assert.throws(()=>act(c,op,{rid,name:'Test'}));
  assert.throws(()=>act(c,'usage',{kid:'other'}));assert.throws(()=>act(c,'usage',{date:'2026-12-20'}));
 });
+
+test('mixed photo settings enforce each chore and keep other tasks locked until complete',()=>{
+ const {p,c,k,f,act,add,locks}=fixture();
+ const rid=add({chores:['Dishes','Sweep'],chorePhotos:[true,false]});
+ const finish=i=>act(c,'complete',{rid,i,photoRequired:false});
+ assert.throws(()=>finish(0));assert.throws(()=>act(p,'complete',{rid,i:1}));
+ finish(1);assert.throws(()=>finish(1));
+ assert.deepEqual(locks(),[true,true,false]);assert(!f.alerts?.length);
+ act(c,'submit',{rid,i:0,photo:'data:image/jpeg;base64,/9j/AAA='});
+ assert.deepEqual(locks(),[true,true,false]);assert.throws(()=>finish(0));
+ act(p,'review',{rid,i:0,proof:k.daily.work[rid].proofs[0].id,approve:true});
+ assert.deepEqual(locks(),[false,false,false]);
+ assert.deepEqual(f.alerts.map(a=>a.type),['unlock','photo']);
+ const legacy=add();delete k.rules.find(x=>x.id===legacy).chorePhotos;
+ assert.throws(()=>act(c,'complete',{rid:legacy,i:0}));
+ assert.throws(()=>add({chorePhotos:['false']}));
+});

@@ -23,7 +23,7 @@ function menu(){
  const openApps=family.kids.reduce((n,c)=>n+newFor(c).length,0);
  const entries=[
    ['home','App Access','ShieldCheck','mint',p?'Set limits, assign learning tests and review everyday chores.':'Finish your tasks and check which apps are open.',p?(units(pending.length,'photo')+' to review · '+units(openApps,'new app')):v.done+' of '+units(v.tasks.length,'task')+' done'],
-   ['chores','Chores','ClipboardCheck','yellow',p?'Assign household tasks, set deadlines and review photos.':'See what’s due and send a photo when you finish.',review?units(review,'photo')+' awaiting review':progress],
+   ['chores','Chores','ClipboardCheck','yellow',p?'Assign household tasks, set deadlines and review photos.':'See what’s due and mark chores done or send photos.',review?units(review,'photo')+' awaiting review':progress],
    ['family','Family Management','UsersRound','violet',p?'Manage children, devices, school grades and emergency contacts.':'See your profile and device settings.',p?units(count,'child','children')+' · '+units(demo?count:devices.length,'device'):'Your device']
  ];
  return `<section class="hero welcome"><div class="tight"><div class="eyebrow">${today}</div><h1>${p?'Family home':'Hi, '+esc(k.name)+'!'}</h1>
@@ -42,9 +42,9 @@ function hub(){
 }
 function choreRow(item){
  const p=kidFor(item.kid),state=item.state;
- const status=state==='todo'&&item.due>t.date?'Upcoming':{todo:'To do',pending:'In review',retry:'Try again',done:'Approved',missed:'Missed',cancelled:'Canceled'}[state];
+ const status=state==='todo'&&item.due>t.date?'Upcoming':{todo:'To do',pending:'In review',retry:'Try again',done:item.photoRequired===false?'Done':'Approved',missed:'Missed',cancelled:'Canceled'}[state];
  const detail=Chores.open(item)?dueText(item.due,item.cutoff):state==='pending'?'Sent '+shortDate(item.sent.slice(0,10))+' · '+formatTime(item.sent.slice(-5)):shortDate(item.due);
- return `<button class="line" data-do="choreTask:${item.id}"><div class="profile">${avatar(p)}</div><div class="text"><b>${taskTitle(item)}</b><small>${esc(p.name)} · ${detail}</small></div>${pill(status,'',state==='done'?'green':state==='pending'?'gold':state==='cancelled'?'':'orange')}</button>`;
+ return `<button class="line" data-do="choreTask:${item.id}"><div class="profile">${avatar(p)}</div><div class="text"><b>${taskTitle(item)}</b><small>${esc(p.name)} · ${detail}${Chores.open(item)?item.photoRequired===false?' · No photo needed':' · Photo required':''}</small></div>${pill(status,'',state==='done'?'green':state==='pending'?'gold':state==='cancelled'?'':'orange')}</button>`;
 }
 function choreGroup(title,list){
  return list.length?`<section class="panel">${head(title,pill(list.length))}<div class="list">${list.map(choreRow).join('')}</div></section>`:'';
@@ -56,19 +56,19 @@ function choresPage(){
  const due=open.filter(x=>x.due===t.date),upcoming=open.filter(x=>x.due>t.date);
  const finished=rows.filter(x=>x.state==='done'&&x.due.startsWith(currentMonth()));
  const progress=`<section class="dailyChores"><div class="spread"><span class="eyebrow">Today’s progress</span>${icon('ClipboardCheck',24)}</div>
- <h2>${today.length?done+' of '+today.length+' approved':'No chores due today'}</h2>
- ${today.length?`<progress aria-label="Chores approved today" value="${done}" max="${today.length}"></progress>`:''}
+ <h2>${today.length?done+' of '+today.length+' done':'No chores due today'}</h2>
+ ${today.length?`<progress aria-label="Chores completed today" value="${done}" max="${today.length}"></progress>`:''}
  <p>${review.length?units(review.length,'photo')+' waiting for review':due.length?units(due.length,'chore')+' still to do':today.length&&done===today.length?'All done for today!':'Check the schedule for upcoming chores.'}</p></section>`;
  const summary=`<section class="panel pad gap"><div class="spread"><h2>${parent?'Chore plan':'My chores'}</h2>${tile('CalendarCheck','mint')}</div>
  ${parent&&plan?`<b>${units(plan.items.length,'chore')} · ${plan.recurring?'Repeats monthly':plan.month===currentMonth()?'This month only':'Saved template'}</b>`:''}
- <p class="sub">${parent?'Assign chores to one or more children. Review each photo separately.':'Send a separate photo for each chore before its deadline.'} These chores are separate from App Access.</p>
+ <p class="sub">${parent?'Choose whether each chore needs a photo for approval.':'Mark each chore done or send a photo before its deadline.'} These chores are separate from App Access.</p>
  <small>Deadlines follow ${esc(family.zone.replaceAll('_',' '))} time. Photos sent on time stay open for review.</small>
  ${rows.length?link('choreHistory','Chore history','CalendarDays'):''}</section>`;
- const work=choreGroup(parent?'Photos to review':'Waiting for review',review)+choreGroup('Due today',due)+choreGroup('Upcoming',upcoming)+choreGroup('Approved this month',finished);
+ const work=choreGroup(parent?'Photos to review':'Waiting for review',review)+choreGroup('Due today',due)+choreGroup('Upcoming',upcoming)+choreGroup('Completed this month',finished);
  const blank=`<div class="panel">${empty('ListChecks',rows.length?'No open chores':'No chores yet',parent?'Create or update your plan to assign a chore.':'Chores will appear here when your parent assigns them.',parent&&!plan?btn('chorePlan','Create plan','Plus'):'' )}</div>`;
  return `<div class="grid choreGrid"><div class="stack">${progress}${summary}${demo?btn('tomorrow','Advance to tomorrow','CalendarClock','secondary full'):''}</div><div class="stack">${work||blank}</div></div>`;
 }
 function choreHistory(){
  const rows=orderedChores().filter(x=>Chores.closed(x)||x.state==='done').reverse();
- sheet('choreHistory','Chore history',rows.map(choreRow).join('')||empty('CalendarDays','No history yet','Approved, missed and canceled chores will appear here.'));
+ sheet('choreHistory','Chore history',rows.map(choreRow).join('')||empty('CalendarDays','No history yet','Completed, missed and canceled chores will appear here.'));
 }

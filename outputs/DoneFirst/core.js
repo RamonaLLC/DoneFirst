@@ -67,6 +67,8 @@ const Core = (() => {
     const once=r.once?t.date:'';
     need(once||days.length,'Choose at least one day.');
     const chores=r.chores.map(c=>clean(c,80));
+    need(r.chorePhotos===undefined||Array.isArray(r.chorePhotos)&&r.chorePhotos.length===chores.length&&r.chorePhotos.every(x=>typeof x==='boolean'),'Choose a photo setting for each chore.');
+    const chorePhotos=chores.map((_,i)=>r.chorePhotos?.[i]!==false);
     need(chores.length||r.quiz,'Add a test or chores.');
     let quiz=null;
     if (r.quiz) {
@@ -82,7 +84,7 @@ const Core = (() => {
     need(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(r.time),'Choose a start time.');
     need(Number.isInteger(r.minutes)&&r.minutes>=0&&r.minutes<=1440,'Choose up to 24 hours of daily use.');
     need(!r.minutes||wide({targets})||targets.some(id=>k.apps.some(a=>a.id===id)),'Usage limits need a measurable app. Set a start time for calls and texts.');
-    return {id:makeId(),name:clean(r.name),targets,days,once,time:r.time,minutes:r.minutes,chores,quiz,paused:false};
+    return {id:makeId(),name:clean(r.name),targets,days,once,time:r.time,minutes:r.minutes,chores,chorePhotos,quiz,paused:false};
   }
   function used(k,id) {
     return Object.values(k.daily.byDevice).reduce((sum,u)=>sum+(u[id]||0),0);
@@ -95,7 +97,7 @@ const Core = (() => {
     const active=scheduled&&t.time>=r.time&&reached;
     const early=scheduled&&t.time>=r.time&&!reached&&r.minutes>0&&(minutes>=r.minutes-30||!!k.daily.warnings?.[r.id]);
     const work=k.daily.work[r.id]||{proofs:{}};
-    const tasks=r.chores.map((title,i)=>({rid:r.id,i,title,type:'chore',state:'todo',...work.proofs[i]}));
+    const tasks=r.chores.map((title,i)=>({rid:r.id,i,title,type:'chore',photoRequired:r.chorePhotos?.[i]!==false,state:'todo',...work.proofs[i]}));
     if(r.quiz) tasks.push({rid:r.id,i:-1,title:r.quiz.subjects.join(' + ')+' test',type:'quiz',state:work.passed?'done':'todo',score:work.score});
     const done=tasks.every(x=>x.state==='done');
     return {ids,minutes,scheduled,active,early,available:active||early,done,tasks,locked:active&&!done&&!k.daily.skip,rule:r};
@@ -215,8 +217,13 @@ const Core = (() => {
     }
     need(r&&evaluate(k,r,t).available,'This task is no longer active.');
     const w=k.daily.work[r.id]??={proofs:{}};
-    if(a.op==='submit') {
+    if(a.op==='submit'||a.op==='complete') {
       need(Number.isInteger(a.i)&&!!r.chores[a.i]&&!['done','pending'].includes(w.proofs[a.i]?.state),'This chore was already submitted.');
+      if(a.op==='complete'){
+        need(who.role==='child'&&r.chorePhotos?.[a.i]===false,'This chore needs a photo for approval.');
+        w.proofs[a.i]={state:'done',at:t.time};return;
+      }
+      need(r.chorePhotos?.[a.i]!==false,'This chore does not need a photo. Reopen it to mark it done.');
       need(typeof a.photo==='string' && a.photo.length<495000 && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(a.photo),'Choose a smaller photo.');
       w.proofs[a.i]={state:'pending',photo:a.photo,at:t.time,id:makeId()};return;
     }

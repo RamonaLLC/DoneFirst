@@ -24,7 +24,7 @@ function editor(id,app){
     <div class="spread sub"><span>Easiest</span><span>Hardest</span></div></label>
     <span class="sub">Age ${k.age||10} · ${gradeName(Core.gradeOf(k))}${(k.age||10)<13?' · Tips included':''} · Adjust in Settings</span>
     <div class="pair">${select('count','Questions',[3,5,8,10],q.count)}${select('pass','Pass mark',[50,60,70,80,90,100].map(n=>[n,n+'%']),q.pass)}</div></div>
-    <div id="choreConfig" class="gap inset"><b>Chores</b><div class="tight" id="choreFields">${Array.from({length:Math.max(3,r.chores.length)},(_,i)=>choreField(i,r.chores[i])).join('')}</div>${link('moreChores','Add more chores','Plus')}<p class="sub">Leave unused lines empty. Each chore needs its own photo and approval.</p></div>
+    <div id="choreConfig" class="gap inset"><b>Chores</b><div class="tight" id="choreFields">${Array.from({length:Math.max(3,r.chores.length)},(_,i)=>choreField(i,r.chores[i],r.chorePhotos?.[i])).join('')}</div>${link('moreChores','Add more chores','Plus')}<p class="sub">Leave unused chores blank. Turn off the photo requirement to let your child mark a chore done without approval.</p></div>
     <div class="pair">${select('repeat','Repeat',[['daily','Every day'],['custom','Specific days'],['today','Today only']],ss)}${select('trigger','Starts',[['now','Immediately'],['time','At a time'],['usage','After usage']],trigger)}</div>
     <div class="choices days" id="days">${Core.weekdays.map((s,i)=>choice('days',i,s.slice(0,2),r.days.includes(i))).join('')}</div>
     <label id="clockConfig">Start time<input name="time" type="time" value="${r.time}"></label>
@@ -34,8 +34,12 @@ function editor(id,app){
     ${submit(id?'Save changes':app?'Assign rule':'Create rule','Check')}`));
   updateEditor();
 }
-function choreField(i,value=''){
-  return `<div class="row choreField"><span>${i+1}</span><input name="chore" aria-label="Chore ${i+1}" placeholder="${['Make the bed','Feed the dog','Put toys away'][i]||'Another chore'}" maxlength="80" value="${esc(value)}"></div>`;
+function photoSwitch(required=true){
+  return `<label class="check flip photoSwitch"><span>${icon('Camera',16)} Require photo</span><input type="checkbox" name="photoRequired" role="switch" ${required?'checked':''}></label>`;
+}
+function choreField(i,value='',required=true){
+  return `<div class="accessChore"><div class="row choreField"><span>${i+1}</span><input name="chore" aria-label="Chore ${i+1}" placeholder="${['Make the bed','Feed the dog','Put toys away'][i]||'Another chore'}" maxlength="80" value="${esc(value)}"></div>
+  ${photoSwitch(required)}</div>`;
 }
 function updateEditor(changed){
 

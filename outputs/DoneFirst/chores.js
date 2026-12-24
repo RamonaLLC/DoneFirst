@@ -26,7 +26,8 @@ const Chores=(()=>{
       ensure(typeof cutoff==='string'&&(!cutoff||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(cutoff)&&cutoff!=='00:00'),'Select midnight or a valid cutoff time.');
       total+=people.length*count;
       ensure(total<=1200,'Use at most 1,200 assignments in a plan.');
-      return {title,kids:people,count,day,cutoff};
+      ensure(item.photoRequired===undefined||typeof item.photoRequired==='boolean','Choose whether a photo is required.');
+      return {title,kids:people,count,day,cutoff,photoRequired:item.photoRequired!==false};
    });
    return {items,total};
  }
@@ -72,7 +73,7 @@ const Chores=(()=>{
    for(const row of board.items)if(row.slot&&row.due.startsWith(period))existing.set(key(row.slot,row.kid,row.n),row);
    for(const slot of plan.items)for(const kid of slot.kids)for(let n=1;n<=slot.count;n++){
      const row=existing.get(key(slot.id,kid,n));
-     const next={slot:slot.id,title:slot.title,kid,n,count:slot.count,due:dueDate(period,slot.day),cutoff:slot.cutoff};
+     const next={slot:slot.id,title:slot.title,kid,n,count:slot.count,due:dueDate(period,slot.day),cutoff:slot.cutoff,photoRequired:slot.photoRequired!==false};
      if(row&&!open(row))continue;
      if(expired(next,t)&&!automatic){
        if(plan.recurring&&next.due<t.date&&!row)continue;
@@ -127,8 +128,14 @@ const Chores=(()=>{
      ensure(parent&&(open(x)||x.state==='pending')&&x.state===a.state&&x.proof===a.proof,'Review the latest assignment before canceling.');
      x.state='cancelled';delete x.photo;delete x.proof;delete x.note;return;
    }
-   if(a.op==='choreSubmit'){
-     ensure(!parent&&who.kid===x.kid&&open(x)&&x.due===t.date&&!expired(x,t),'Send a photo on the due day before the cutoff.');
+   if(a.op==='choreSubmit'||a.op==='choreComplete'){
+     ensure(who.role==='child'&&who.kid===x.kid&&open(x)&&x.due===t.date&&!expired(x,t),'Complete this chore on its due day before the cutoff.');
+     if(a.op==='choreComplete'){
+       ensure(x.photoRequired===false,'This chore needs a photo for approval.');
+       x.state='done';x.completed=t.date+' '+t.time;
+       delete x.note;return;
+     }
+     ensure(x.photoRequired!==false,'This chore no longer needs a photo. Reopen it to mark it done.');
      ensure(typeof a.photo==='string'&&a.photo.length<495000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(a.photo),'Choose a valid photo.');
      Object.assign(x,{state:'pending',sent:t.date+' '+t.time,photo:a.photo,proof:core.makeId(),note:''});
      const person=f.kids.find(k=>k.id===x.kid);

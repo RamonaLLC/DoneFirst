@@ -64,7 +64,7 @@ function syncDemo(){
   Core.roll(family,t);
   for(const p of family.kids)if(!p.version2){
     if(!p.apps.some(a=>a.name==='Chrome'))p.apps.push({id:'browser',name:'Chrome',style:'browser'});
-    if(p===family.kids[0]&&!p.apps.some(a=>a.pkg==='demo.orbit'))simulateInstall(p,family,t);
+    if(p===family.kids[0]&&!p.apps.some(a=>a.pkg===examples[0].pkg))simulateInstall(p,family,t);
     p.version2=true;
   }
   saveDemo();render();

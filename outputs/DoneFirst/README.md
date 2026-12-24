@@ -1,8 +1,15 @@
-# DoneFirst 0.6
+# DoneFirst 0.7
 
 [Android setup](ANDROID.md) · [Wi-Fi connection](WIFI.md) · [Developer guide](BUILD.md)
 
 DoneFirst helps families manage app access and household chores. Use **App Access** to set rules for selected apps, **Chores** to assign household tasks, and **Family Management** to update child profiles and devices.
+
+## New in 0.7
+
+- **Require photo** is on by default for each chore in **Chores** and **App Access**. Turn it off for any chore a child can finish by tapping **Mark done**. A rule can mix both types of chores with a test. The apps open once all active requirements are complete.
+
+- In **App Access → New apps**, choose **View in app store** on a pending or denied game or app. The link opens its Google Play page by Android package ID. Your decision stays unchanged until you choose **Approve** or **Deny**. Private, sideloaded or region-restricted apps may have no public listing.
+- In **Family settings → Suggest a change**, choose an area and write a suggestion. **Open email draft** addresses it to revenantservicesinc@gmail.com. Review it and tap **Send** in your email app. Use **Copy suggestion** for webmail. DoneFirst adds no family details to the draft and does not save suggestions on the family server.
 
 ## Choose a setup
 
@@ -29,7 +36,7 @@ If you already have the earlier preview open, reload that file to retain saved c
 ## Try App Access
 
 1. Select **App Access → Review photo**. Approve Mia’s sample illustration. Her math test still blocks Roblox and Minecraft. Switch to **Child view**, take the test and pass it to finish the rule. Incomplete tasks are orange. Completed tasks are green.
-2. Choose **Put toys away**, attach a test image and send it. Return to **Parent view** to approve or request another picture with a note. Each chore has a separate photo and decision.
+2. Choose **Put toys away**, attach a test image and send it. Return to **Parent view** to approve or request another picture with a note. Each chore with **Require photo** on has its own photo and decision.
 3. Select any approved app and choose **Assign a test or chore now**. This starts a new assignment for today. To repeat it, choose every day or specific weekdays. Create a group by selecting several apps. All active requirements on an app must pass. Editing a rule resets its progress.
 4. To try a three-hour video rule, choose **New rule**, select an open app like Chrome, choose a test and select **Starts → After usage**. Set three hours. In **Child view**, open that app’s detail screen. Add two hours, then 30 minutes with the preview buttons. The warning opens the tasks. Finish them early to avoid that block, or dismiss the warning and add another 30 minutes to see the limit. Photos still require timely approval. A group combines usage across its selected apps. Use separate rules for independent limits.
 5. **New apps** shows sample installations and lets the parent deny or approve each app. A denied app remains here until approved. Approved apps appear under App Access. Controls for holding new installations and for notifications are in **Family Management → child profile**.
@@ -51,9 +58,9 @@ The connected Android build needs a fully managed device for app suspension and 
 
 1. Select **Chores → Create plan**. Enter a chore and select one or more children. Choose the due day and either **Midnight** or **Set time** for that chore. Use **Add another chore** to add a row with a different schedule.
 2. Choose **Repeat this plan monthly** if needed. A date beyond the last day of a short month uses that last day. Select **Save plan** to assign the work. Chores open on the due day in the family's time zone.
-3. Each child selects their assignment, attaches a photo and sends it for review. Parents can approve it or request another photo with a note. Approval marks just that assignment complete. Only chores set through **App Access** affect app restrictions.
+3. Each child opens their assignment. With **Require photo** on, the child sends a picture and the parent approves or requests another photo with a note. With it off, **Mark done** completes that assignment immediately. Only chores set through **App Access** affect app restrictions.
 4. At the cutoff, open and retry tasks move to **Chore history** as missed. A photo sent before the cutoff can still be approved later. Declining it after the cutoff closes the assignment.
-5. Use **Remove chore** beside **Edit plan** to cancel a single open assignment or remove future repetitions from the saved plan. Submitted work stays available for review unless you explicitly cancel it. Approved assignments stay in history.
+5. Use **Remove chore** beside **Edit plan** to cancel a single open assignment or remove future repetitions from the saved plan. Submitted work stays available for review unless you explicitly cancel it. Completed assignments stay in history.
 
 Existing families are upgraded on the next sync. Previously completed chores count as approved. Older plans without an active assignment can be reused with **Save plan**.
 

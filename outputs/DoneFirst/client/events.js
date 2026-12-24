@@ -38,7 +38,7 @@ async function dispatch(action,button){
       await act({op:'skip',on:false});return notify('Day pass ended.');
   case 'skipOn':await act({op:'skip',on:true});closeSheet();return notify('Full access until midnight.');
   case 'moreNumbers':$('#numbers').insertAdjacentHTML('beforeend',contactField());return $('#numbers input:last-child').focus();
-  case 'moreChores':$('#choreFields').insertAdjacentHTML('beforeend',choreField($$('#choreFields input').length));return $('#choreFields .row:last-child input').focus();
+  case 'moreChores':$('#choreFields').insertAdjacentHTML('beforeend',choreField($('#choreFields .accessChore').length));return $('#choreFields .accessChore:last-child [name=chore]').focus();
   case 'emergency':{
     $('#safety').innerHTML=`<b>Add a trusted adult’s full number</b>${contactField()}${btn('saveNumber','Save emergency number','Check','secondary')}<small>Emergency services are always exempt.</small>`;
     return $('#safety input').focus();
@@ -89,6 +89,7 @@ async function dispatch(action,button){
     closeSheet();return notify(arg==='yes'?'Chore approved.':'Sent back for another try.');
   }
   case 'task':return task(id,Number(arg));
+  case 'complete':await act({op:'complete',rid:id,i:Number(arg)});closeSheet();return notify('Chore marked done.');
   case 'submit':await act({op:'submit',rid:id,i:Number(arg),photo:photoData});photoData='';closeSheet();return notify('Photo sent for approval.');
   case 'start':session={...await act({op:'start',rid:id}),rid:id,answers:[],index:0,pass:k.rules.find(r=>r.id===id).quiz.pass};return question();
   case 'answer':session.answers[session.index]=Number(id);return question();
@@ -147,12 +148,15 @@ async function submitForm(el){
    closeSheet();return notify('Settings saved.');
  }
  if(el.id==='editorForm'){
-   const chores=data.type==='quiz'?[]:all('chore').map(s=>s.trim()).filter(Boolean);
+   const rows=data.type==='quiz'?[]:$('#choreFields .accessChore').map(row=>({
+     title:row.querySelector('[name=chore]').value.trim(),photo:row.querySelector('[name=photoRequired]').checked
+   })).filter(x=>x.title);
+   const chores=rows.map(x=>x.title),chorePhotos=rows.map(x=>x.photo);
    Core.need(data.type==='quiz'||chores.length,'Enter at least one chore.');
    const quiz=data.type==='chores'?null:{difficulty:+data.difficulty,count:+data.count,pass:+data.pass,subjects:all('subjects')};
    const minutes=data.trigger==='usage'?Number(data.hours)*60+Number(data.minutes):0;
    Core.need(data.trigger!=='usage'||minutes>0,'Usage must be at least one minute.');
-   const rule={name:data.name.trim()||chores[0]?.slice(0,60)||quiz.subjects.join(' + ')+' test',targets:data.all?['all']:all('apps'),chores,quiz,once:data.repeat==='today',days:data.repeat==='custom'?all('days').map(Number):Core.allDays,minutes,time:data.trigger==='time'?data.time:'00:00'};
+   const rule={name:data.name.trim()||chores[0]?.slice(0,60)||quiz.subjects.join(' + ')+' test',targets:data.all?['all']:all('apps'),chores,chorePhotos,quiz,once:data.repeat==='today',days:data.repeat==='custom'?all('days').map(Number):Core.allDays,minutes,time:data.trigger==='time'?data.time:'00:00'};
    const result=await act({op:'save',rid:data.rid,rule});
    closeSheet();return notify(v.entries.find(x=>x.rule.id===result.rid)?.locked?'Rule active. Tasks are due now.':'Rule saved.');
  }

@@ -70,3 +70,29 @@ test('only parents can send notes and change portraits, children can acknowledge
  run('readNotes',{ids:[id]},ids[0],'child');assert(kids[0].notes[0].read);
  run('portrait',{photo:''});assert(!kids[0].portrait);
 });
+
+test('parents set photo requirements per assignment, including repeat months and open edits',()=>{
+ const {f,run,plan,t,ids}=setup();
+ const item={title:'Dishes',day:19,cutoff:'17:15',kids:ids.slice(0,2)};
+ plan([item,{...item,title:'Sweep',photoRequired:false}],true);
+ const [one,,two,three]=f.chores.items;
+ const finish=(row,kid=row.kid)=>run('choreComplete',{item:row.id,photoRequired:false},kid,'child');
+ assert.throws(()=>finish(one));
+ assert.throws(()=>finish(two,ids[1]));
+ assert.throws(()=>run('choreComplete',{item:two.id}));
+ run('choreSubmit',{item:one.id,photo},one.kid,'child');
+ finish(two);
+ assert.equal(two.state,'done');assert.equal(two.completed,t.date+' '+t.time);
+ assert(!two.photo&&!two.proof);assert.throws(()=>finish(two));
+ assert.equal(f.alerts.filter(a=>a.type==='photo').length,1);
+ plan(f.chores.plan.items.map(x=>({...x,photoRequired:false})),true);
+ assert.equal(one.state,'pending');assert.equal(one.photo,photo);
+ assert.throws(()=>finish(one));
+ const other=f.chores.items.find(x=>x.kid===ids[1]&&x.title==='Dishes');
+ finish(other);
+ t.time='17:15';assert.throws(()=>finish(three));
+ t.date='2027-01-19';t.time='08:00';C.roll(f,t);
+ const next=f.chores.items.filter(x=>x.due===t.date);
+ assert.equal(next.length,4);assert(next.every(x=>x.photoRequired===false));
+ finish(next[0]);assert.equal(next[0].state,'done');
+});

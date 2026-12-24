@@ -1,6 +1,6 @@
 # DoneFirst private browser beta
 
-These instructions describe the 0.6 browser build. The earlier hosted link may still serve an older version until the site owner deploys this update.
+These instructions describe the 0.7 browser build. The earlier hosted link may still serve an older version until the site owner deploys this update.
 
 [Open the private beta](https://donefirst-family-beta-qd3pb0g.bladedzebra1024.chatgpt.site) or scan the code below. The QR contains only this address. You can also find it in **Testing guide** inside DoneFirst.
 
@@ -23,14 +23,14 @@ You can use Wi-Fi on one phone and mobile data on the other. You do not need a P
 | Tap **Notes**, write “Ready for a quiz?” and send. | Open the main screen and tap **Got it**. | The note appears automatically. It stays available under **Notes**. |
 | Open **App Access → Puzzle game → Assign a test or chore now**. Keep the math test and tap **Assign rule**. | Open **App Access**, find the test under **Today’s tasks**, and answer five questions. | Puzzle game shows Locked. Four correct answers pass the default test. The completed task turns green and the game shows Open on both phones. A failed attempt offers a new test. |
 | Add a rule to **Web browser** with two chores. | Submit one non-personal photo for each chore. | Approve one photo at a time. The browser indicator stays locked until both pass. The actual browser stays usable. |
-| Open **Chores** and assign Dishes and Sweep. Select a cutoff for each and save. | Submit a sample photo for each chore on the due day. | Each photo can be approved separately. Approval updates the child’s progress. |
+| Open **Chores** and assign Dishes and Sweep. Turn off **Require photo** for Sweep. | Send a sample photo for Dishes and tap **Mark done** for Sweep. | Sweep is complete immediately. Dishes waits for approval. |
 
 **Remove chore** cancels a single assignment or removes a row from the recurring plan. See the [chore guide](README.md#chores).
 
 ## Try the edges
 
 - **Time limit**. Assign Video player a rule with **Starts → After usage** and one hour. In the app details, add 30 simulated minutes. Check that the task is available early. Completing it now prevents today’s block. On a fresh rule, ignore the warning and add 30 more minutes to see the lock.
-- **New apps**. From App Access open **New apps → Simulate install**. Deny the sample app, check its status on the child phone, then approve it. It moves into App Access.
+- **New apps**. From App Access open **New apps → Simulate install**. Choose **View in app store** to check its Google Play listing. Deny the sample app, check its status on the child phone, then approve it. It moves into App Access.
 - **Daily reset**. At midnight in the family time zone, the next sync resets app rules and moves unfinished chores to Chore history. A photo submitted before its cutoff remains eligible for review.
 - **More children**. Add a sibling in **Family Management**. Send the sibling a note. The first child should never see it. Try **Skip today’s blocks** for one child and check the other child’s rules are unchanged.
 

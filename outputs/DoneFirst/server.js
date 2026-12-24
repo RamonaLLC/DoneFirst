@@ -253,7 +253,7 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
         need(JSON.stringify(fam).length<16000000,'Review existing photo submissions before uploading more.');
         save(fid,fam);
         notifyParents(fid,fam,prior);
-        if(['save','remove','toggle','grade','review','addApp','settings','skip','decision'].includes(body.op))notifyFamily(fid,body.kid);
+        if(['save','remove','toggle','grade','complete','review','addApp','settings','skip','decision'].includes(body.op))notifyFamily(fid,body.kid);
         return reply(result||{});
       }
       return reply({error:'Action unavailable.'},403);
