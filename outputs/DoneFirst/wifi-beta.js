@@ -5,7 +5,7 @@ const fs=require('node:fs'),https=require('node:https'),path=require('node:path'
 const {randomInt,randomBytes,createHmac,timingSafeEqual}=require('node:crypto');
 const makeServer=require('./server');
 const host=process.env.DF_WIFI_HOST,secret=process.env.DF_WIFI_SECRET,pfx=process.env.DF_WIFI_TLS;
-for(const name of ['DF_WIFI_HOST','DF_WIFI_SECRET','DF_WIFI_TLS','STRIPE_TEST_SECRET','STRIPE_WEBHOOK_SECRET','ORIGIN','DAYKEY_DB','DONEFIRST_DATA_KEY'])delete process.env[name];
+for(const name of ['DF_WIFI_HOST','DF_WIFI_SECRET','DF_WIFI_TLS','ORIGIN','DAYKEY_DB','DONEFIRST_DATA_KEY'])delete process.env[name];
 if(!secret||!pfx||!net.isIPv4(host)||!/^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)/.test(host))throw Error('Use Start DoneFirst Wi-Fi on the original Windows PC.');
 const origin='https://'+host+':4324';
 const derive=purpose=>createHmac('sha256',secret).update('DoneFirst Wi-Fi v1 '+purpose).digest();
@@ -45,7 +45,6 @@ const mobile=https.createServer({pfx:Buffer.from(pfx,'base64'),passphrase:secret
  const session=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-dfw='));
  const token=req.headers['x-donefirst-link']||session?.slice('__Host-dfw='.length)||'';
  if(!valid(token))return fail(403);
- if(req.url==='/api/stripe/webhook')return fail(404);
  parent.emit('request',req,res);
 });
 function listen(server,port,ip){return new Promise((resolve,reject)=>server.once('error',reject).listen(port,ip,resolve))}

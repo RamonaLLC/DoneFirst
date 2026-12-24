@@ -1,13 +1,14 @@
 function render(){
-  if(panel.startsWith('paidTask:')){
-    const row=allPaid().find(x=>x.id===panel.split(':')[1]);
-    if(!row||Ledger.closed(row)){photoData='';closeSheet();notify('This chore is closed. Check Unpaid for details.')}
+  if(panel.startsWith('choreTask:')){
+    const [,id,state,proof]=panel.split(':');
+    const row=family.chores?.items.find(x=>x.id===id);
+    if(!row||row.state!==state||(row.proof||'')!==proof){photoData='';closeSheet();if(!working)notify('This chore has changed. Check the updated list.')}
   }
   queueMicrotask(popNotes);
   k=family.kids.find(x=>x.id===kidId)||family.kids[0];kidId=k.id;v=Core.view(k,t);
   const parent=isParent();
   pending=family.kids.flatMap(person=>Core.view(person,t).tasks.filter(x=>x.state==='pending').map(task=>({...task,person})));
-  if(['menu','paid','family'].includes(page)){
+  if(['menu','chores','family'].includes(page)){
     hub();announce();
     if(window.daykeyPendingLimit&&!parent&&v.entries.some(e=>e.available&&e.rule.id===window.daykeyPendingLimit)){const rid=window.daykeyPendingLimit;delete window.daykeyPendingLimit;openDue(rid);}
     return;

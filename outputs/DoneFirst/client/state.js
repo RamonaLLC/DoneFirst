@@ -90,19 +90,13 @@ async function refresh(force=false){
   if(current!==seq)return;
   if(offline){offline=false;$('#offline').hidden=true}
   if(!state.same){
-    factsDate=state.refreshed||questions.asOf;stripeAvailable=state.fundingMode==='sandbox';
+    factsDate=state.refreshed||questions.asOf;
     const dayChanged=t&&t.date!==state.t.date;
     ({family,who,t,devices,email,rev:revision}=state);
     if(dayChanged&&modal.open){closeSheet();notify('A new day has started.')}
     if(!isParent())kidId=who.kid;
-    const returned=isParent()&&location.hash==='#paid';
-    if(returned){page='paid';history.replaceState(null,'',location.pathname);}
     render();
     if(location.pathname==='/delete-account'&&isParent()){history.replaceState(null,'','/');accountSheet('erase')}
-    if(returned&&stripeAvailable&&family.paid?.checkout){
-      try{const result=await api('billing',{op:'check'});await refresh(true);notify(result.message)}
-      catch{notify('Checking your payment. Use Check payment for the latest status.')}
-    }
     if(panel.startsWith('app:'))showApp(panel.split(':')[1]);
   }
   if(!bridgeReady&&native()&&!isParent()){

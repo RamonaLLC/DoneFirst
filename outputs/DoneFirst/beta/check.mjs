@@ -37,7 +37,7 @@ test('owner identity, browser origin and phone-only profile isolation',async()=>
  const child=await c('state');assert.equal(child.family.kids.length,1);assert.equal(child.email,'');assert.deepEqual(child.devices,[]);
  assert.equal(child.family.kids[0].apps.length,3);
  await c('act',{date,kid,op:'skip',on:true},400);await c('act',{date,kid:second.kid,op:'notesRead'},400);
- await c('act',{date,kid,op:'betaInstall'},400);await c('billing',{op:'start'},403);
+ await c('act',{date,kid,op:'betaInstall'},400);
  await c('verify',{...credentials,manage:'code'},400);
  const devices=(await p('state')).devices;assert.equal(devices.length,2);
  assert(!devices.some(s=>s.hash||s.password));await p('revoke',{device:child.who.device});await c('state',{},401);
@@ -61,19 +61,17 @@ test('two phones share simultaneous notes, installation review, limits, proof an
  assert.equal((await c('state')).family.kids[0].daily.work[rid].proofs[0].state,'done');
  assert((await other('state')).family.alerts.some(a=>a.type==='unlock'));
 });
-test('practice payments are separate from app rules and proof credits only once',async()=>{
+test('approvals close household chores independently of app rules',async()=>{
  const {client,signup,credentials}=setup(),p=client(),c=client();await p('signup',signup);
  const state=await p('state'),kid=state.family.kids[0].id,date=state.t.date,month=date.slice(0,7);
  await c('login',{...credentials,kid});const act=(as,op,body,status=200)=>as('act',{op,date,kid,...body},status);
- await act(p,'payPlan',{rev:'',plan:{mode:'fixed',source:'card',amount:1600,items:[{title:'Dishes',count:2,kids:[kid]}]}});
- const rev=(await p('state')).family.paid.plan.rev;
- await act(c,'payFund',{rev,total:1600},400);await act(p,'payFund',{rev,total:1600});
- const item=(await c('state')).family.paid.cycles[0].items[0].id;
- await act(c,'paySubmit',{month,item,photo:'data:image/jpeg;base64,/9j/AAAA'});
- const proof=(await p('state')).family.paid.cycles[0].items[0].proof;
- await act(p,'payReview',{month,item,proof,approve:true});await act(p,'payReview',{month,item,proof,approve:true},400);
- const child=(await c('state'));assert.equal(child.fundingMode,'practice');
- assert.equal(child.family.paid.cycles[0].items[0].state,'paid');assert.equal(child.family.paid.cycles[0].items[0].price,800);
+ const plan={items:[{title:'Dishes',day:Number(date.slice(-2)),count:2,kids:[kid]}]};
+ await act(c,'chorePlan',{rev:'',plan},400);await act(p,'chorePlan',{rev:'',plan});
+ const item=(await c('state')).family.chores.items[0].id;
+ await act(c,'choreSubmit',{item,photo:'data:image/jpeg;base64,/9j/AAAA'});
+ const proof=(await p('state')).family.chores.items[0].proof;
+ await act(p,'choreReview',{item,proof,approve:true});await act(p,'choreReview',{item,proof,approve:true},400);
+ assert.deepEqual((await c('state')).family.chores.items.map(x=>x.state),['done','todo']);
 });
 test('password recovery invalidates old sessions and account removal permits a fresh family',async()=>{
  const {client,signup,credentials}=setup(),p=client(),next=client();
@@ -98,30 +96,27 @@ test('phone connection diagnostic checks an isolated record, then removes it',as
  const page=await worker.fetch(new Request(root,{headers:{'oai-authenticated-user-id':'owner'}}),env);
  const content=await page.text();assert(content.includes("case 'betaCheck':return betaCheck()"));assert(content.includes('Check connection'));
 });
-test('two phones share cutoff, cancellation, monthly payout and a single receipt after missed syncs',async ctx=>{
+test('two phones share cutoffs, cancellation and review after a deadline',async ctx=>{
  ctx.mock.timers.enable({apis:['Date'],now:Date.parse('2027-01-30T19:00:00Z')});
  const {client,signup,credentials}=setup(),p=client(),c=client();
  await p('signup',signup);const family=(await p('state')).family,kid=family.kids[0].id,date='2027-01-30';
  await c('login',{...credentials,kid});
  const act=(fn,op,data,status=200)=>fn('act',{op,date,kid,...data},status);
- const profile={age:10,grade:null,numbers:[],payout:{period:'monthly',destination:'bank',day:31,rev:''}};
+ const profile={age:10,grade:null,numbers:[]};
  await act(c,'settings',profile,400);await act(p,'settings',profile);
- const plan={mode:'fixed',amount:1600,source:'card',items:[{title:'Sweep',kids:[kid],count:1,cutoff:'14:10'},{title:'Dishes',kids:[kid],count:1}]};
- await act(p,'payPlan',{rev:'',plan});const rev=(await p('state')).family.paid.plan.rev;
- await act(p,'payFund',{rev,total:1600});
- const [a,b]=(await c('state')).family.paid.cycles[0].items;
+ const plan={items:[{title:'Sweep',kids:[kid],day:30,count:1,cutoff:'14:10'},{title:'Dishes',kids:[kid],day:30,count:1}]};
+ await act(p,'chorePlan',{rev:'',plan});
+ const [a,b]=(await c('state')).family.chores.items;
  assert.equal(a.cutoff,'14:10');const month='2027-01';
- await act(c,'paySubmit',{item:a.id,month,photo:'data:image/jpeg;base64,/9j/AAAA'});
+ await act(c,'choreSubmit',{item:a.id,month,photo:'data:image/jpeg;base64,/9j/AAAA'});
  ctx.mock.timers.tick(10*60000);
- const proof=(await p('state')).family.paid.cycles[0].items[0].proof;
- await act(p,'payReview',{month,item:a.id,proof,approve:true});
- await act(c,'payCancel',{month,item:b.id,state:'todo'},400);
- await act(p,'payCancel',{month,item:b.id,state:'todo'});
+ const proof=(await p('state')).family.chores.items[0].proof;
+ await act(p,'choreReview',{month,item:a.id,proof,approve:true});
+ await act(c,'choreCancel',{month,item:b.id,state:'todo'},400);
+ await act(p,'choreCancel',{month,item:b.id,state:'todo'});
  ctx.mock.timers.tick(24*3600000);
  for(const fn of [c,p,c,p]){
-   const f=(await fn('state')).family;assert.equal(f.paid.payouts.length,1);
-   assert.equal(f.paid.payouts[0].total,800);assert.equal(f.kids[0].payout.next,'2027-02-28');
-   assert.equal(f.paid.payouts[0].destination,fn===p?'bank':undefined);
-   assert.equal(f.paid.cycles[0].items[1].state,'unpaid');
+   const f=(await fn('state')).family;
+   assert.deepEqual(f.chores.items.map(x=>x.state),['done','cancelled']);
  }
 });

@@ -132,6 +132,6 @@ public final class WifiEntry extends Activity {
         info=text(card,"Use the code shown on the PC. It expires in 10 minutes.",14,false,12);
         info.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         button(body,"Explore the offline sample",false).setOnClickListener(v->open(true));
-        text(body,"Private beta · Practice funds only. The sample family is separate and stays on this phone.",14,false,12);
+        text(body,"Private beta · The sample family stays on this phone. Link to your PC to share chores and approvals.",14,false,12);
     }
 }

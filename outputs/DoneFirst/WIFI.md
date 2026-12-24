@@ -1,10 +1,10 @@
-# DoneFirst 0.5 · Android over Wi-Fi
+# DoneFirst 0.6 · Android over Wi-Fi
 
-**Use the Wi-Fi APK on a dedicated Android 10 or newer phone.** The same APK includes an offline family. No USB debugging, device reset, enrollment, payment key or ChatGPT login is needed for this setup.
+**Use the Wi-Fi APK on a dedicated Android 10 or newer phone.** The same APK includes an offline family. No USB debugging, device reset, enrollment or ChatGPT login is needed for this setup.
 
 ## Just open the app
 
-Install **DoneFirst-Android-WiFi.apk** from the private build. Open **DoneFirst Wi-Fi → Explore the offline sample**. You can switch between parent and child views, try chores and quizzes, and advance the sample day. The offline family stays on the phone. You can leave it using Android Back and link to your own PC later.
+Install **DoneFirst-Android-WiFi.apk** from the 0.6 build. Open **DoneFirst Wi-Fi → Explore the offline sample**. You can switch between parent and child views, try chores and quizzes, and advance the sample day. The offline family stays on the phone. You can leave it using Android Back and link to your own PC later.
 
 ## Connect to your Windows dashboard
 
@@ -18,7 +18,7 @@ Install **DoneFirst-Android-WiFi.apk** from the private build. Open **DoneFirst 
 ## What to expect
 
 - **Separate families.** Wi-Fi, USB, the hosted browser beta and the offline sample each use separate storage. Your hosted family has not been migrated.
-- **Practice balances.** Family Management stores a schedule and simulated destination for each child. No real payments, cards or bank accounts are connected.
+- **Chores.** Save a plan to assign chores immediately. Each has its own deadline, proof photo and approval. Current history appears under Chores.
 - **App access.** A normal APK installation runs the family workflow. Actual app suspension and usage monitoring require separate managed-device authorization. This setup does not enroll, reset or take ownership of a phone. Carrier texts, incoming calls and full-device locking are unsupported.
 - **Privacy.** Keep the codes, passwords, private certificates and family data off GitHub. Use fictional details and sample photos in the beta. Never bypass certificate warnings. If the firewall blocks a connection, keep the service off public networks. The offline sample remains available.
 - **Build status.** This version was packaged without running a new test phase. Installation, pairing, background notifications, managed-device support and real-world behavior remain unverified.

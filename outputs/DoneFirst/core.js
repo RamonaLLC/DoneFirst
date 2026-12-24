@@ -1,7 +1,7 @@
 'use strict';
 // The server and the standalone preview use this same calendar and access policy.
 const Core = (() => {
-  const pay=typeof module!=='undefined'?require('./ledger'):Ledger;
+  const chores=typeof module!=='undefined'?require('./chores'):Chores;
   const weekdays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const subjects = ['Math','Science','Reading','Geography'];
   const allDays = [0,1,2,3,4,5,6];
@@ -57,7 +57,7 @@ const Core = (() => {
       if(before.length)reportUnlocked(fam,k,t,before);
       changed=true;
     }
-    return pay.roll(fam,t,{makeId})||changed;
+    return chores.roll(fam,t,{makeId})||changed;
   }
   function rule(k,r,t) {
     const targets=[...new Set(r.targets)];
@@ -113,11 +113,11 @@ const Core = (() => {
   }
   function scope(fam,role,kidId) {
     const copy=structuredClone(fam);
-    pay.limit(copy,role==='child'?kidId:null);
+    chores.limit(copy,role==='child'?kidId:null);
     if(role==='child'){
       copy.kids=copy.kids.filter(k=>k.id===kidId);
       delete copy.alerts;delete copy.prefs;
-      for(const k of copy.kids) {delete k.history;delete k.numbers;if(k.payout)k.payout={period:k.payout.period,next:k.payout.next};}
+      for(const k of copy.kids) {delete k.history;delete k.numbers;}
     }
     for (const k of copy.kids) for(const w of Object.values(k.daily.work)) {
       delete w.challenge;
@@ -136,7 +136,7 @@ const Core = (() => {
       fam.kids.push(child); roll(fam,t); return {kid:child.id};
     }
     need(k,'Select a child first.');
-    if(a.op.startsWith('pay'))return pay.take(fam,who,a,t,{makeId,push});
+    if(a.op.startsWith('chore'))return chores.take(fam,who,a,t,{makeId,push});
     const r=k.rules.find(r=>r.id===a.rid);
     if(a.op==='readNotes'&&!parent){
        need(Array.isArray(a.ids));
@@ -160,7 +160,6 @@ const Core = (() => {
         const numbers=[...new Set(a.numbers.map(n=>n.trim().replace(/[ ().-]/g,'')).filter(Boolean))];
         need(numbers.every(n=>/^\+?[0-9]{7,15}$/.test(n)),'Use complete emergency contact numbers with 7 to 15 digits.');
         need(numbers.length||!k.rules.some(comm),'Keep an emergency contact while a communication rule exists.');
-        if(a.payout!==undefined)pay.configure(k,a.payout,t,{makeId});
         Object.assign(k,{age:a.age,grade:a.grade,numbers,hold:!!a.hold});
         fam.prefs=Object.fromEntries(Object.keys(defaults).map(key=>[key,a.prefs?.[key]!==false]));
         return;

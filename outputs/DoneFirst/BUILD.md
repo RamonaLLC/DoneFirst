@@ -4,7 +4,7 @@ This is a single-process pilot for a controlled test environment. The current na
 
 ## Android Wi-Fi build
 
-[Wi-Fi setup and build notes](WIFI.md) cover the private network launcher and signed Android app. The Wi-Fi build uses a separate native launcher, an app-specific trust anchor and a one-use pairing code. The owner must explicitly start the PC service and select the interface. No device or server tests were run for version 0.5.
+[Wi-Fi setup and build notes](WIFI.md) cover the private network launcher and signed Android app. The Wi-Fi build uses a separate native launcher, an app-specific trust anchor and a one-use pairing code. The owner must explicitly start the PC service and select the interface. No device or server tests were run for version 0.6.
 
 ## Android USB test build
 
@@ -26,7 +26,7 @@ node --test beta/check.mjs
 
 The second step writes `beta/dist/server/index.js`. The tests use an in-memory storage substitute and synthetic visitor IDs. Keep the deployed site owner-only. The gateway must supply the trusted visitor identity and enforce the private access policy. Device roles live inside that account. A device stores its random session token in browser storage. The backend keeps a digest, expires the session after 14 days and limits the serialized family to 8 MB. Requests use conditional writes and retry conflicts. The diagnostic at `/beta-status` uses a temporary key outside family records. Beta family deletion replaces the active record with a null marker.
 
-The production version at handoff was built from private site revision `40cb3b870859b2325b67cdd9c6d5460296eaf2d6`. It bundles only the beta modules, shared browser assets, rule engine, lesson generators, saved facts and ledger. Regenerate the QR image for a different hostname before deploying elsewhere.
+The Worker bundles the browser assets, rule engine, chore scheduler, lesson generators and saved facts. Regenerate the QR image if the hostname changes.
 
 ## Project map
 
@@ -35,7 +35,7 @@ The production version at handoff was built from private site revision `40cb3b87
 | `core.js` | Family calendar, roles, progress, usage, grading, eligibility and overlapping rules |
 | `questions.js`, `lessons.js` | Grade-aware question generators, hints and a rolling question history |
 | `refresh.js`, `quiz-data.json` | Validated reference feeds and local snapshot |
-| `ledger.js`, `billing.js`, `payments.js` | Monthly chore budgets, pending proofs, practice credits and optional Stripe sandbox checkout |
+| `chores.js` | Standalone household tasks, repeat schedules, cutoff handling, photo reviews and legacy family upgrades |
 | `client/` | Shared responsive account, parent and child screens |
 | `build.js` | Combines the local client into `index.html`, including its offline demo |
 | `server.js`, `storage.js` and `apns.js` | Node HTTP API, SQLite storage, limited device credentials and optional Apple notifications |
@@ -63,8 +63,6 @@ For cross-device tests, put this one process behind a trusted HTTPS reverse prox
 | `ORIGIN` | External HTTPS origin including scheme and any nonstandard port, without a trailing slash. This enables Secure cookies and checks the browser Origin header. Use normal port 443 for the mobile builds. |
 | `DAYKEY_DB` | Absolute private path to a persistent database, outside source and web directories. The local default is family.sqlite. |
 | `DAYKEY_REFRESH` | Set to `off` to disable the 14-day geography and science data check. |
-| `STRIPE_TEST_SECRET` | Server-only test key. For local use the protected Windows launcher supports loopback on 4351. Use HTTPS for staging. |
-| `STRIPE_WEBHOOK_SECRET` | Required for HTTPS-hosted Stripe tests. Signing secret for the sandbox endpoint at `POST /api/stripe/webhook`. Obtain it separately from the Checkout key. |
 | `DONEFIRST_DATA_KEY` | 32 random bytes encoded as 64 hex characters. Encrypts family documents and app catalogs. Back up separately before migrating an existing database. |
 | `DONEFIRST_INVITE` | Shared private test invitation required on new signups when configured. Use a random invitation and limit distribution. |
 | `NODE_ENV` | In production mode startup requires an HTTPS origin, data key, signup invitation and persistent database. Use an explicitly configured private path. |
@@ -81,13 +79,11 @@ The service checks the age of `quiz-data.json` at startup and hourly. Once the f
 
 The in-app bell keeps up to 80 recent parent events. Choose a child under **Family Management** for family-wide notification preferences. Enable native notifications on each receiving device. Parent notifications can combine several events. Android uses an in-app sync and a best-effort 15-minute background job. iOS can receive APNs alerts with the environment values above. Devices may delay delivery. On each child device, enable **Allow time alerts**. A warning opens the matching daily tasks for the final 30 minutes of usage, or from the start for a shorter limit. Early photo work still needs approval. Use a separate rule for a different limit.
 
-## Paid Chores
+## Household chores
 
-The monthly practice ledger stores integer USD cents. Approval must match the pending photo identifier. The service credits only the named child and deletes the active photo on approval or return. Paid assignments and app-access assignments use independent records. The first funding locks the current month. Locally recurring practice plans renew on the first evaluation in each new calendar month in the family time zone. A parent's later edits affect the next cycle.
+Saving a plan creates assignments per child, day and occurrence in the family time zone. The server checks the current plan revision, parent and child permissions, cutoff and photo identifier. An on-time submission stays pending after its deadline. Declining a late review closes that occurrence. Changes to household chores never change app lock state.
 
-Missed paid chores become ineligible for approval at the midnight following their due date. Already-submitted photos remain available for review. In practice mode, Payout records a return to the parent. In the Stripe sandbox, each return references the original test payment. Refund jobs remain pending until Stripe confirms the result. The child receives a ledger credit only.
-
-See [Stripe setup and gap review](STRIPE.md) and the [test report](TEST-REPORT.md). Recurring sandbox funding follows the subscription billing date. Confirm actual bank timing, errors and charge reversals before any broader test.
+The shared calendar imports older assignments and keeps only scheduling, progress and review fields. Existing protected storage and the original signing identities stay outside the distribution.
 
 ## Connected Android app
 
@@ -115,10 +111,10 @@ Read [Apple’s Family Controls configuration](https://developer.apple.com/docum
 
 ## Verification and release checklist
 
-The [test report](TEST-REPORT.md) separates automated tests, connected browser checks, the Stripe-hosted sandbox payment and outstanding phone tests.
+The Android build has not been verified on a phone. Validate linked accounts, deadlines and device controls before relying on them.
 
 - Validate each OS with the target app already open at manual assignment, the threshold, the scheduled time, and midnight. Confirm that emergency calling, DoneFirst and the photo picker remain available. Test restart, sign-out, revoke, lost connectivity, failed schedules, time-zone differences, and daylight-saving changes. Compare the device’s actual state with the parent dashboard. Dashboard labels describe rule eligibility, not confirmed enforcement.
 - Add email verification, test recovery without a saved code, and complete device attestation, credential rotation, robust throttling, audit logs without photos, and production storage protection. There is no verification that a submitted picture depicts the named chore. The parent judges it.
-- The client reduces photo size and re-encodes images as JPEG. The default practice server stores family records in plaintext. The sandbox launcher uses Windows-protected keys and field encryption. Login metadata and device records still require private database storage. The preview uses browser local storage. Resolved or expired App Access images are removed from active records. Pending paid chore images remain until a parent reviews them, including across months. This does not address all caches or backups. Use synthetic data until retention, deletion, backup, consent and child privacy controls have been reviewed.
+- The client reduces photo size and re-encodes images as JPEG. The default practice server stores family records in plaintext. The Wi-Fi and USB launchers use Windows-protected keys. Login metadata and device records still require private database storage. The preview uses browser local storage. Resolved or expired App Access images are removed from active records. Pending household chore images remain until a parent reviews them, including across months. This does not address all caches or backups. Use synthetic data until retention, deletion, backup, consent and child privacy controls have been reviewed.
 - Test battery and data usage, photo upload failures, duplicate submissions, app reinstall, device administration removal, Apple token revocation and parental recovery. Add monitoring of actual policy application and an independently tested recovery mechanism before family deployment.
 - Complete store eligibility, signing, privacy disclosures, release testing and distribution separately. No provider keys, Apple certificates, production endpoints or passwords are packaged.

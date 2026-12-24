@@ -18,17 +18,11 @@ const day=86400000;
 async function passwordHash(password,salt) {
   return derive(password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
 }
-function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite'),origin=process.env.ORIGIN||'',time=Date.now,provider,dataKey=process.env.DONEFIRST_DATA_KEY,hookSecret=process.env.STRIPE_WEBHOOK_SECRET,notify=wake,refreshData=true,usbBeta=false,wifiBeta=false}={}) {
-  const stripe=provider||require('./billing')(process.env.STRIPE_TEST_SECRET,origin);
-  need(!process.env.STRIPE_TEST_SECRET||stripe.enabled,'Invalid payment setup. Use an HTTPS origin and a sandbox key only.');
+function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite'),origin=process.env.ORIGIN||'',time=Date.now,dataKey=process.env.DONEFIRST_DATA_KEY,notify=wake,refreshData=true,usbBeta=false,wifiBeta=false}={}) {
   if(origin)need(/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin),'Use HTTPS or a loopback address.');
   if(process.env.NODE_ENV==='production')need(origin.startsWith('https://')&&dataKey&&process.env.DONEFIRST_INVITE&&dbFile!==':memory:','Set a private database, HTTPS origin, data key and invite before deployment.');
   // Loopback servers share the same browser cookie jar even on different ports.
-  const sessionName=wifiBeta?'df_wifi':usbBeta?'df_usb':origin.startsWith('http://127.0.0.1:')&&stripe.enabled?'dk_stripe_test':'dk';
-  const webhookConfigured=!!(stripe.enabled&&/^whsec_[A-Za-z0-9_]{12,}$/.test(hookSecret||''));
-  if(stripe.enabled&&(origin.startsWith('https://')||process.env.NODE_ENV==='production')){
-    need(webhookConfigured,'Configure STRIPE_WEBHOOK_SECRET for this Stripe sandbox before hosting DoneFirst.');
-  }
+  const sessionName=wifiBeta?'df_wifi':usbBeta?'df_usb':'dk';
   const {encode,decode,verify}=storage(dataKey);
   const db=new DatabaseSync(dbFile);
   const updates=dbFile===':memory:'||!refreshData?null:require('./refresh').schedule(questions);
@@ -49,10 +43,6 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
     '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-192.png"></head>');
   const save=(id,f)=>query('UPDATE households SET family=?, revision=revision+1 WHERE id=?').run(encode(id,f),id);
   const bump=id=>query('UPDATE households SET revision=revision+1 WHERE id=?').run(id);
-  const payments=require('./payments')({db,stripe,time,save,hookSecret,decode});
-  let ticks=0;
-  const billingTimer=stripe.enabled?setInterval(()=>payments.reconcile(++ticks%30===0).catch(()=>console.warn('Payment check deferred.')),10000):null;
-  billingTimer?.unref();
   const attempts=new Map();
   function limit(key,max,window) {
     const now=time();
@@ -77,14 +67,6 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
     res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     function reply(body,status=200){res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(body));}
     const url=req.url;
-    if(url==='/api/stripe/webhook'&&req.method==='POST'){
-       try{
-         const chunks=[];let size=0;
-         for await(const chunk of req){size+=chunk.length;need(size<=1048576);chunks.push(chunk)}
-         payments.receive(Buffer.concat(chunks),req.headers['stripe-signature']);
-         return reply({received:true});
-       }catch{return reply({error:'Invalid test event.'},400)}
-    }
     if(origin.startsWith('https:')&&(!wifiBeta||req.socket.encrypted))res.setHeader('Strict-Transport-Security','max-age=31536000');
     if(req.method==='GET'&&url==='/app.webmanifest'){
       res.writeHead(200,{'Content-Type':'application/manifest+json'});
@@ -168,7 +150,6 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
               return reply({code});
             }
             need(body.manage==='erase'&&body.confirm==='DELETE','Type DELETE to confirm.');
-            need(!payments.busy(row.id)&&!family.paid?.checkout&&!family.paid?.jobs?.length,'Finish pending refunds and stop test billing before deleting the account.');
             const recipients=query('SELECT address FROM push JOIN sessions USING(device) WHERE fid=? AND kid IS NOT NULL').all(row.id).map(r=>r.address);
             db.exec('BEGIN IMMEDIATE');
             try{
@@ -202,7 +183,6 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
       if(roll(fam,t)) { save(fid,fam); row.revision++; notifyParents(fid,fam,lastAlert); }
       const who={role,kid:auth.kid,device:auth.device};
       const prior=fam.alerts?.[0]?.id;
-      if(url==='/api/billing'&&parent&&!agent)return reply(await payments.bill(fid,body));
       if(url==='/api/notices'&&agent&&parent){
         const item=fam.alerts?.find(n=>!n.read);
         return reply(item?{id:item.id,type:item.type}:{});
@@ -264,14 +244,12 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
       if(url==='/api/state'){
         if(body.rev===row.revision&&body.minute===t.date+t.time) return reply({same:true});
         const devices=parent?query('SELECT device,name,kid,seen,status,apps FROM sessions LEFT JOIN catalogs USING(device) WHERE fid=? AND expires>? ORDER BY seen DESC').all(fid,now).map(({apps,...d})=>({...d,catalog:apps?decode(d.device,apps):[]})):[];
-        return reply({fundingMode:payments.mode,webhookConfigured:parent&&webhookConfigured,checkoutEnabled:parent&&stripe.enabled,refreshed:questions.asOf,who,rev:row.revision,email:parent?row.email:'',devices,t,family:scope(fam,role,auth.kid)});
+        return reply({refreshed:questions.asOf,who,rev:row.revision,email:parent?row.email:'',devices,t,family:scope(fam,role,auth.kid)});
       }
       if(url==='/api/act'){
         limit(auth.token,120,60000);
         need(body.op!=='usage','Only a device monitor can report usage.');
-        payments.guard(fid,body);
         const result=Core.apply(fam,who,body,t,questions);
-        payments.prepare(fam,body.op);
         need(JSON.stringify(fam).length<16000000,'Review existing photo submissions before uploading more.');
         save(fid,fam);
         notifyParents(fid,fam,prior);
@@ -284,8 +262,7 @@ function makeServer({dbFile=process.env.DAYKEY_DB||join(__dirname,'family.sqlite
       reply({error:msg},400);
     }
   });
-  server.reconcilePayments=payments.reconcile;
-  server.on('close',()=>{clearInterval(billingTimer);clearInterval(updates);clearInterval(maintenance);db.close();});
+  server.on('close',()=>{clearInterval(updates);clearInterval(maintenance);db.close();});
   return server;
 }
 if(require.main===module) {

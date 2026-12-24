@@ -1,30 +1,23 @@
-# DoneFirst 0.5
+# DoneFirst 0.6
 
-[Wi-Fi setup](WIFI.md) · [Android and payout guide](ANDROID.md) · [Private browser beta](BETA.md)
+[Android setup](ANDROID.md) · [Wi-Fi connection](WIFI.md) · [Developer guide](BUILD.md)
 
-The current native target is Android. Install **DoneFirst-Android-WiFi.apk** to use the offline sample or link this PC without USB debugging. Open **Start DoneFirst Wi-Fi.cmd** on the original PC for the connected mode. Use **Start Android Beta.cmd** on the original PC for a separate USB-connected test, or use **DoneFirst-Preview.apk** to try a local sample family. The existing hosted version remains available.
+DoneFirst helps families manage app access and household chores. Use **App Access** to set rules for selected apps, **Chores** to assign household tasks, and **Family Management** to update child profiles and devices.
 
-The family home has three choices. **App Access** controls when children can use selected apps. **Paid Chores** tracks a separate monthly budget and gives children credit for approved work. **Family Management** connects children and devices to one parent account.
+## Choose a setup
 
-## Two-phone private beta
-
-[Open DoneFirst on either phone](https://donefirst-family-beta-qd3pb0g.bladedzebra1024.chatgpt.site) · [Scan the QR code and follow the setup guide](BETA.md)
-
-The hosted version uses its own private family records. Use two adult-controlled phones, fictional information and practice funds. This route works without the Windows launchers. Device restrictions and installations are simulated.
-
-## Other ways to test
-
-| What you want to test | Open on Windows | What it uses |
+| Goal | Open | Where the family lives |
 | --- | --- | --- |
-| Try the screens on one device | **DoneFirst Preview.html** or **DoneFirst-Preview.apk** | A sample family and simulated controls |
-| Connect a parent and a child | **Start DoneFirst.cmd** | Local server, real sign-in and stored practice credits |
-| Try adding funds | **Start Stripe Sandbox.cmd** | Test-only Stripe Checkout, separate encrypted family data |
+| Try it on Android 10 or later | **DoneFirst-Android-WiFi.apk** | Offline sample, or your matching Windows PC when linked |
+| Try it without the network | **DoneFirst-Preview.apk** or **DoneFirst Preview.html** | Sample on this device |
+| Link a phone by USB | **Start Android Beta.cmd** | Original PC, using the USB build |
+| Use two local browser profiles | **Start DoneFirst.cmd** | Local server on this PC |
 
-The two servers have separate databases. Use fictional profiles and a non-personal sample image. For payment setup, see [Stripe and DoneFirst](STRIPE.md). For coverage and release blockers, see the [test report](TEST-REPORT.md).
+Use fictional profiles and a non-personal sample image. Install the matching APK over the previous version and restart the updated PC launcher for connected sessions. Each setup stores its own family. The [browser beta](BETA.md) has separate storage and deployment.
 
 ## Open the preview
 
-Open **DoneFirst Preview.html** in a current browser, open **index.html** from the extracted source, or install **DoneFirst-Preview.apk** on an Android 10 or later test device with an updated Android System WebView. The APK is locally signed and requests no network or administration permissions. The browser and APK each keep their own sample family. They simulate restrictions and payments. Use fictional contact numbers and test images.
+Open **DoneFirst Preview.html** in a current browser, open **index.html** from the extracted source, or install **DoneFirst-Preview.apk** on an Android 10 or later test device with an updated Android System WebView. The APK is locally signed and requests no network or administration permissions. The browser and APK each keep their own sample family. They simulate restrictions. Use fictional contact numbers and test images.
 
 If you already have the earlier preview open, reload that file to retain saved changes in the same browser. The file and app keep their existing storage identifiers. **Preview controls** on Family home can advance the sample date or restore the original sample family.
 
@@ -54,36 +47,15 @@ Before adding **Calls**, **Texts** or **Block All**, save at least one full trus
 
 The connected Android build needs a fully managed device for app suspension and an additional role for outgoing call filtering. iOS shields require authorization and local selection of individual apps. DoneFirst and essential system functions stay available. No device lock, network update, notification or interruption is guaranteed to occur at an exact second. See [mobile setup and limitations](BUILD.md) before testing.
 
-## Try Paid Chores
+## Chores
 
-Open **Paid Chores → Create plan**. Amounts are in USD. Choose the chore name, children, due date, cutoff and number of occurrences per child. Choose Midnight or Set time separately for each row. Add a separate row to assign it on another day. Every occurrence requires a separate photo and parent approval.
+1. Select **Chores → Create plan**. Enter a chore and select one or more children. Choose the due day and either **Midnight** or **Set time** for that chore. Use **Add another chore** to add a row with a different schedule.
+2. Choose **Repeat this plan monthly** if needed. A date beyond the last day of a short month uses that last day. Select **Save plan** to assign the work. Chores open on the due day in the family's time zone.
+3. Each child selects their assignment, attaches a photo and sends it for review. Parents can approve it or request another photo with a note. Approval marks just that assignment complete. Only chores set through **App Access** affect app restrictions.
+4. At the cutoff, open and retry tasks move to **Chore history** as missed. A photo sent before the cutoff can still be approved later. Declining it after the cutoff closes the assignment.
+5. Use **Remove chore** beside **Edit plan** to cancel a single open assignment or remove future repetitions from the saved plan. Submitted work stays available for review unless you explicitly cancel it. Approved assignments stay in history.
 
-| Plan | What to enter | Result |
-| --- | --- | --- |
-| Total balance | $100, five children, 20 occurrences each | $20 per child, $1 per chore |
-| Total balance | $100, five children, 10 occurrences each | $20 per child, $2 per chore |
-| Accumulative | Dishes for Mia at $10 and Sweep Kitchen for Noah at $6 | $16 to fund |
-
-A total balance splits equally among participating children, then equally among each child’s assignments. The first shares receive any leftover cents. The preview shows the amounts before confirmation. Add three more children in **Family Management** to try the five-child examples with the sample family.
-
-1. Choose a practice card or bank account. Leave **Repeat this plan monthly** on for recurring credits. Save the plan and confirm the displayed amount.
-2. Choose a chore, then **Try as** the child. Send a test image. In **Parent view**, open the waiting submission. Approve and credit the listed amount or send it back with a note.
-3. Check the family’s remaining balance and the child’s history. Approving Mia’s $10 chore leaves $6 in the example. The credit is recorded once and does not unlock an app.
-4. A funded month keeps its original assignments and prices. Edits apply to the next month. The preview can advance to the next month. Each row opens on its chosen day in the family time zone. Repeating plans keep that day of the month, capped to the last day of shorter months. If funding is delayed past a chosen date, that row opens on the funding day.
-
-### Child payouts and cancellation
-
-Open **Family Management → child → Child payouts**, select a practice debit card or bank account, then choose a payout schedule. Weekly and every-two-weeks schedules use an initial date. Monthly schedules use the chosen day, capped to the last day of shorter months. Daily payouts start the following midnight. Approved credits move into payout history automatically when the schedule comes due. Each credit can be included once. With scheduling off, earnings wait until payouts resume. No real funds move.
-
-**Remove chore**, next to Edit plan, cancels a funded occurrence or removes a row from the editable plan. Removing the last plan row stops future funding. Funded amounts never redistribute. Canceled work goes to Unpaid and can no longer earn credit.
-
-### Cutoffs and Unpaid
-
-At each chore’s cutoff, incomplete chores and unfinished retries lock permanently. Their amounts move out of the available balance and into **Unpaid**. An on-time photo stays eligible while the parent reviews it. Returning that photo after its cutoff moves the chore to Unpaid. Each child can see their own missed chores.
-
-In practice mode, choose **Paid Chores → Unpaid → Payout** and confirm the amount to credit the parent’s practice balance. With Stripe sandbox enabled, the same action requests a test refund for each original payment. The return appears in **History** and cannot be collected twice. To try this, leave a chore due today unfinished and use **Advance to tomorrow** in Parent view.
-
-The default payment flow is a practice ledger. No real card or bank account is charged and no child receives a cash transfer. Developers can configure optional Stripe sandbox checkout on the connected website. Use test data only.
+Existing families are upgraded on the next sync. Previously completed chores count as approved. Older plans without an active assignment can be reused with **Save plan**.
 
 ## Try separate parent and child sessions
 
@@ -92,7 +64,7 @@ Extract the source ZIP. Windows launchers can use the Codex runtime on this PC o
 1. Choose **Create a parent account**. Use a test email, a new password, a device name and the first child’s nickname. After signing in, open **Parent account → Get a recovery code**. Save the code privately. It works once, and generating another replaces it. Email delivery and verification are unavailable.
 2. Choose **Family Management → Add child** to add siblings and edit individual learning profiles, emergency numbers and app preferences. Notification preferences apply to the family.
 3. In another browser profile or private window choose **Child device**. The parent enters the same credentials, names the device and chooses the child. Avoid saving the parent password on a child’s device. Each browser profile holds one session. Tabs in the same profile share cookies.
-4. Repeat on each child device. Use **Parent dashboard** on the adult’s devices. A linked child receives only their own tasks and balances. A parent can unlink a device in Family Management.
+4. Repeat on each child device. Use **Parent dashboard** on the adult’s devices. A linked child receives only their own tasks. A parent can unlink a device in Family Management.
 5. Choose **App Access** and select the child’s name to change profiles. Add an app and assign requirements. Browse the bell for photo submissions, test results, app unlocks and installations. Browser sessions can sync tasks and reviews. They cannot measure or restrict other apps.
 
-A phone cannot reach another computer through 127.0.0.1. Use the [hosted beta](BETA.md) to connect two browsers. The Windows server needs its own private HTTPS deployment for remote access. See [BUILD.md](BUILD.md) for the service, signing, release requirements, testing limits and mobile builds. Icons use [Lucide](LUCIDE-LICENSE.txt).
+A phone cannot reach another computer through 127.0.0.1. Use [Wi-Fi setup](WIFI.md) to link the Android app to the computer. The Windows server needs its own private HTTPS deployment for remote access. See [BUILD.md](BUILD.md) for the service, signing, release requirements, testing limits and mobile builds. Icons use [Lucide](LUCIDE-LICENSE.txt).

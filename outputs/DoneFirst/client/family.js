@@ -12,7 +12,6 @@ function settings(section=''){
  sheet('settings','Family settings',`<div class="gap">
  ${portraitControls(k)}
  ${form('settingsForm',`
- ${payoutSettings(k)}
  <section class="tight"><h3>Learning profile</h3><div class="pair">${select('age','Age',Array.from({length:15},(_,i)=>i+4),age)}${select('grade','School grade',[['auto','Use age'],...Array.from({length:13},(_,n)=>[n,gradeName(n)])],k.grade??'auto')}</div>
  <p id="gradeInfo" class="sub">${learningText(age,k.grade)}</p>
  <small>Question sets rotate daily. ${demo?'The preview uses a saved copy of public data.':'The service checks public data every 14 days.'} World Bank and USGS data from ${new Date(factsDate).toLocaleDateString()}.</small></section>
@@ -27,7 +26,6 @@ function settings(section=''){
  ${!demo&&native()?btn('alertsOn','Allow device notifications','Bell','secondary'):''}</section>
  ${submit('Save settings')}`)}
  ${preview||btn('account:code','Get a recovery code','ShieldCheck','secondary')+btn('logout','Sign out','LogOut','secondary')+link('account:erase','Delete family account','Trash2')}</div>`);
- updateSchedule();
  if(section)$('#'+section)?.scrollIntoView({block:'start'});
 }
 function learningText(age,grade){return (grade==null?'Estimated US grade · ':'Selected · ')+gradeName(grade??Math.max(0,Math.min(12,age-5)))+(age<13?' · Hints for children under 13':' · No hints');}

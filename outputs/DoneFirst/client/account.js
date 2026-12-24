@@ -9,7 +9,7 @@ function accountSheet(op){
  const erase=op==='erase';
  sheet('account',erase?'Delete family account':'Recovery code',form('accountForm',`
  <input type="hidden" name="manage" value="${op}">
- <div class="hint ${erase?'warn':''}">${erase?'This permanently removes the parent account, all children, photos, notes, sessions, access rules and practice balances from this service. Test records at Stripe stay with Stripe. Unlink managed devices while online before deleting.':'Keep your code in a safe place. It works once and replaces any earlier code. A reset signs out all parent sessions and keeps child devices linked.'}</div>
+ <div class="hint ${erase?'warn':''}">${erase?'This permanently removes the parent account, all children, photos, notes, sessions, access rules and chores from this service. Unlink managed devices while online before deleting.':'Keep your code in a safe place. It works once and replaces any earlier code. A reset signs out all parent sessions and keeps child devices linked.'}</div>
  ${input('Parent password','password','Your current password',160,'','type="password" required autocomplete="current-password"')}
  ${erase?input('Type DELETE to confirm','confirm','DELETE',6,'','required pattern="DELETE"'):''}
  ${submit(erase?'Delete family permanently':'Generate recovery code',erase?'Trash2':'ShieldCheck',erase?'danger':'')}`));

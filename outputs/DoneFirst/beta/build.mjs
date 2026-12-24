@@ -32,7 +32,7 @@ function betaHelp(){
  <details><summary>Show QR code for the other phone</summary><img src="/link.png" width="245" height="245" alt="Scan to open the DoneFirst private beta"><p>Sign in to ChatGPT on both phones using the site owner’s account. The QR code contains only the site address.</p></details></div>
  <div class="inset gap"><h3>2. Assign a task</h3><p>In App Access, choose Puzzle game, then Assign a test or chore now. Tap Assign rule. Open App Access on the child phone and look under Today’s tasks. Use a sample image for photo approval.</p></div>
  <div class="inset gap"><h3>3. Try a time limit</h3><p>For Video player, set Starts to After usage and enter 1 hour. Open its details and add 30 minutes of test usage. Complete the task early or add 30 more minutes to see the block.</p></div>
- <p>Use New apps to simulate an install. In Family Management, choose a child to set practice payouts. In Paid Chores, choose a cutoff for each chore. Remove chore lets you cancel assignments. This web beta syncs while open. It cannot monitor or block other apps, calls or texts.</p><p>Use test details only. Try Chrome on Android. Keep both devices in your control while signed in to ChatGPT.</p>
+ <p>Use New apps to simulate an install. In Chores, assign tasks and choose a cutoff for each one. Save the plan to share it with your children. Remove chore lets you cancel assignments. This web beta syncs while open. It cannot monitor or block other apps, calls or texts.</p><p>Use test details only. Try Chrome on Android. Keep both devices in your control while signed in to ChatGPT.</p>
  <div class="inset gap">\${btn('betaCheck','Check connection','RefreshCw','secondary')}<p role="status" id="betaConnection">Checks private storage with a temporary record. Your family data stays unchanged.</p></div>
  \${btn('close','Got it','Check')}</div>\`);
 }
@@ -60,7 +60,7 @@ change('<h1>${signup?',`<div class="betaBar"><span class="betaTag">Private beta<
 change('Create one parent account for your family. You can add more children in Family Management.','Use a fictional email, nickname and a new test password. Only one family is needed for both phones.');
 change('Use your parent account on every device.','Use the same DoneFirst parent login on both phones. Keep your ChatGPT password separate.');
 change("'you@example.com',200","'parent@example.com',200");
-change("${!native()?link('preview','Explore the sample family','Eye'):''}",'<p class="betaIntro">Test data only. This browser beta syncs tasks and approvals. Device blocking and payments are simulated.</p>');
+change("${!native()?link('preview','Explore the sample family','Eye'):''}",'<p class="betaIntro">Test data only. This browser beta syncs tasks and approvals. Device blocking is simulated.</p>');
 change('<section class="hero welcome">','<div class="betaBar"><span class="betaTag">Private beta · ${p?"Parent":"Child"}</span>${link("betaHelp","Testing guide","Info")}</div><section class="hero welcome">');
 change("case 'simulate':if(demo){simulateInstall();syncDemo();notify('New app added for review.')}return;","case 'simulate':await act({op:'betaInstall'});return notify('Test app added for review.');");
 change('const sample=demo&&examples.some','const sample=examples.some');
@@ -87,7 +87,7 @@ const manifest={name:'DoneFirst Private Beta',short_name:'DoneFirst',display:'st
 const icons=Object.fromEntries([180,192,512].map(n=>['/icon-'+n+'.png',fs.readFileSync(path.join(base,'client/icon-'+n+'.png')).toString('base64')]));
 icons['/link.png']=fs.readFileSync(path.join(here,'DoneFirst-Beta-QR.png')).toString('base64');
 const samples=source.match(/const examples=(\[[\s\S]*?\n\]);/)[1];
-const engine=['ledger.js','core.js','lessons.js','questions.js'].map(read).join('\n;\n');
+const engine=['chores.js','core.js','lessons.js','questions.js'].map(read).join('\n;\n');
 const code='const referenceFacts='+read('quiz-data.json')+';\n'+engine+'\nconst samples='+samples+';\n'+
   Object.entries({html:source,icons,manifest,policy}).map(([k,v])=>'const '+k+'='+JSON.stringify(v)+';').join('\n')+'\n'+fs.readFileSync(path.join(here,'worker.mjs'),'utf8');
 const out=path.join(here,'dist');fs.mkdirSync(path.join(out,'server'),{recursive:true});fs.mkdirSync(path.join(out,'.openai'),{recursive:true});

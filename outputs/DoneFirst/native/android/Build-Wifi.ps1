@@ -23,7 +23,7 @@ try{
 }finally{$env:DF_WIFI_SIGN=$null}
 Set-Content -LiteralPath "$build/res/xml/wifi_security.xml" -Encoding utf8 -Value '<network-security-config><base-config cleartextTrafficPermitted="false"><trust-anchors><certificates src="@raw/wifi_ca"/></trust-anchors></base-config></network-security-config>'
 $manifest=Get-Content -Raw -LiteralPath "$src/AndroidManifest.xml"
-$manifest=$manifest.Replace('<manifest ','<manifest package="family.daykey.wifi" android:versionCode="5" android:versionName="0.5-wifi" ').Replace('  <uses-permission android:name="android.permission.INTERNET"/>','  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/><uses-permission android:name="android.permission.INTERNET"/>')
+$manifest=$manifest.Replace('<manifest ','<manifest package="family.daykey.wifi" android:versionCode="6" android:versionName="0.6-wifi" ').Replace('  <uses-permission android:name="android.permission.INTERNET"/>','  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/><uses-permission android:name="android.permission.INTERNET"/>')
 $manifest=$manifest.Replace('android:name=".','android:name="family.daykey.app.').Replace('android:label="DoneFirst"','android:label="DoneFirst Wi-Fi" android:networkSecurityConfig="@xml/wifi_security"')
 $manifest=$manifest.Replace('<activity android:name="family.daykey.app.MainActivity" android:exported="true"', '<activity android:name="family.daykey.app.MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/><activity android:name="family.daykey.app.WifiEntry" android:exported="true"')
 Set-Content -LiteralPath "$build/AndroidManifest.xml" -Value $manifest -Encoding utf8

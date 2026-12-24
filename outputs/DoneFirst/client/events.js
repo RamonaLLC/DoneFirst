@@ -2,11 +2,11 @@ function go(dest='home'){
   closeSheet();filter='all';page=dest;render();window.scrollTo(0,0);
 }
 function confirmAction(title,body,action,txt){
-  sheet('confirm',title,`<div class="gap"><p>${body}</p><div class="pair">${btn('close','Cancel','','secondary')}${btn(action,txt,'','danger')}</div></div>`);
+  sheet('confirm',title,`<div class="gap"><p>${body}</p><div class="pair">${btn('close',txt==='Cancel chore'?'Keep chore':'Cancel','','secondary')}${btn(action,txt,'','danger')}</div></div>`);
 }
 async function dispatch(action,button){
  const [op,id,arg]=action.split(':');
- if(op.startsWith('money'))return moneyAction(op,id,arg,button);
+ if(op.startsWith('chore'))return choreAction(op,id,arg,button);
  switch(op){
   case 'profile':kidId=id;if(demo){demoStore.id=id;who.kid=id;saveDemo()}render();return settings();
   case 'close':return closeSheet();
@@ -29,7 +29,7 @@ async function dispatch(action,button){
     const item=family.alerts?.find(n=>n.id===id);if(!item)return closeSheet();
     await act({op:'read'});kidId=item.kid;
     if(demo){demoStore.id=item.kid;who.kid=kidId;saveDemo()}
-    return go(item.paid?'paid':item.type==='install'&&newFor(family.kids.find(p=>p.id===kidId)).some(a=>a.id===item.app)?'newapps':item.type==='photo'?'reviews':'home');
+    return go(item.chore?'chores':item.type==='install'&&newFor(family.kids.find(p=>p.id===kidId)).some(a=>a.id===item.app)?'newapps':item.type==='photo'?'reviews':'home');
   }
   case 'simulate':if(demo){simulateInstall();syncDemo();notify('New app added for review.')}return;
   case 'appDecision':await act({op:'decision',app:id,approve:arg==='yes'});return notify(arg==='yes'?'Approved and moved to App access.':'Blocked by parent until approved.');
@@ -51,7 +51,7 @@ async function dispatch(action,button){
   }
   case 'switch':
     if(!demo)return;
-    demoStore.role=isParent()?'child':'parent';if(!['menu','paid','family'].includes(page))page='home';filter='all';closeSheet();syncDemo();window.scrollTo(0,0);return;
+    demoStore.role=isParent()?'child':'parent';if(!['menu','chores','family'].includes(page))page='home';filter='all';closeSheet();syncDemo();window.scrollTo(0,0);return;
   case 'reset':return confirmAction('Restore sample family?','Changes to the preview will be discarded.','restore','Restore');
   case 'restore':demoStore=freshDemo();page='menu';closeSheet();filter='all';return syncDemo();
   case 'tomorrow':{
@@ -60,7 +60,7 @@ async function dispatch(action,button){
     closeSheet();syncDemo();return notify('A new day has started.');
   }
   case 'choose':return sheet('choose','Choose a child',`<div class="gap"><div>${family.kids.map(p=>`<button class="line" data-do="pick:${p.id}"><div class="profile">${avatar(p)}</div><b class="flex">${esc(p.name)}</b>${icon(p.id===k.id?'Check':'ChevronRight')}</button>`).join('')}</div>${btn('addKid','Add child','Plus','secondary')}</div>`);
-  case 'pick':kidId=id;if(demo){demoStore.id=id;who.kid=id;saveDemo()}return go(['rules','newapps','paid','family'].includes(page)?page:'home');
+  case 'pick':kidId=id;if(demo){demoStore.id=id;who.kid=id;saveDemo()}return go(['rules','newapps','chores','family'].includes(page)?page:'home');
   case 'addKid':case 'rename':return sheet(op,id?'Rename child':'Add child',form('kidForm',`<input type="hidden" name="id" value="${id||''}">${input('Child’s nickname','name','Name',26,family.kids.find(p=>p.id===id)?.name,'required')}${submit(id?'Save name':'Add child')}`));
   case 'filter':if(!id)return sheet('filter','App access',`<div class="gap">${['all','locked','open'].map((x,i)=>btn('filter:'+x,['All apps','Locked apps','Open apps'][i],filter===x?'Check':'',filter===x?'soft':'secondary')).join('')}</div>`);
    filter=id;closeSheet();return render();
@@ -113,10 +113,9 @@ async function submitForm(el){
     await act({op:'noteAdd',text},data.recipient);
     notesPage(data.recipient);return notify('Note sent to '+kidFor(data.recipient).name+'.');
  }
- if(el.id==='moneyForm'){
-   await act({op:'payPlan',plan:readPlan(),rev:data.rev});closeSheet();
-   if(!monthly())return moneySummary(true);
-   return notify('Next month’s plan updated.');
+ if(el.id==='choreForm'){
+   await act({op:'chorePlan',plan:readPlan(),rev:data.rev});
+   closeSheet();return notify('Chore plan saved.');
  }
  if(el.id==='login'){
   if(data.mode==='child'&&!data.kid){
@@ -144,7 +143,7 @@ async function submitForm(el){
    const {app}=await act({op:'addApp',...data});filter='all';render();closeSheet();return data.next==='yes'?editor('',app):notify('App added.');
  }
  if(el.id==='settingsForm'){
-   await act({op:'settings',payout:scheduleData(data),age:+data.age,grade:data.grade==='auto'?null:+data.grade,numbers:all('number'),hold:fd.has('hold'),prefs:Object.fromEntries(Object.keys(Core.defaults).map(key=>[key,fd.has(key)]))});
+   await act({op:'settings',age:+data.age,grade:data.grade==='auto'?null:+data.grade,numbers:all('number'),hold:fd.has('hold'),prefs:Object.fromEntries(Object.keys(Core.defaults).map(key=>[key,fd.has(key)]))});
    closeSheet();return notify('Settings saved.');
  }
  if(el.id==='editorForm'){
@@ -178,7 +177,7 @@ document.addEventListener('change',e=>{
     updatePlan();
  }
  else if(panel==='editor')updateEditor(e.target);
- else if(panel==='settings'&&$('#settingsForm')){updateSchedule(e.target.name==='payoutPeriod');const d=new FormData($('#settingsForm'));$('#gradeInfo').textContent=learningText(+d.get('age'),d.get('grade')==='auto'?null:+d.get('grade'))}
+ else if(panel==='settings'&&$('#settingsForm')){const d=new FormData($('#settingsForm'));$('#gradeInfo').textContent=learningText(+d.get('age'),d.get('grade')==='auto'?null:+d.get('grade'))}
  else if(e.target.name==='installed'){
     const pkg=e.target.value;
     $('#appForm [name=pkg]').value=pkg;

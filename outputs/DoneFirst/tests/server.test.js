@@ -45,25 +45,23 @@ test('parent signs in on a second device, enrolls siblings, shares approval and 
   assert.equal((await policy()).apps.find(a=>a.id===newApp.id).review,'denied');
   await act('decision',{app:newApp.id,approve:true});
   assert.equal((await policy()).apps.find(a=>a.id===newApp.id).review,undefined);
-  const plan={mode:'custom',source:'bank',recurring:true,items:[
-    {title:'Dishes',price:1000,count:1,kids:[child]},
-    {title:'Sweep kitchen',price:600,count:1,kids:[second.kid]}]};
-  await act('payPlan',{plan,rev:''});
-  const rev=(await other('state')).family.paid.plan.rev;
-  await act('payFund',{total:1600,rev});
-  const assigned=(await kid('state')).family.paid;
-  assert(!assigned.plan);assert.equal(assigned.cycles[0].items.length,1);
-  const item=assigned.cycles[0].items[0].id;
-  const evidence={op:'paySubmit',item,month:date.slice(0,7),date,kid:child,photo:'data:image/jpeg;base64,/9j/AAAA'};
+  const plan={recurring:true,items:[
+    {title:'Dishes',day:Number(date.slice(-2)),count:1,kids:[child]},
+    {title:'Sweep kitchen',day:Number(date.slice(-2)),count:1,kids:[second.kid]}]};
+  await act('chorePlan',{plan,rev:''});
+  const assigned=(await kid('state')).family.chores;
+  assert(!assigned.plan);assert.equal(assigned.items.length,1);
+  const item=assigned.items[0].id;
+  const evidence={op:'choreSubmit',item,month:date.slice(0,7),date,kid:child,photo:'data:image/jpeg;base64,/9j/AAAA'};
   await sibling('act',evidence,400);
   await kid('act',evidence);
-  const pending=(await other('state')).family.paid.cycles[0].items[0];
+  const pending=(await other('state')).family.chores.items[0];
   assert.equal(pending.photo,evidence.photo);
-  const credit={...evidence,op:'payReview',proof:pending.proof,approve:true};
-  await other('act',credit);
-  await parent('act',credit,400);
-  assert.equal((await kid('state')).family.paid.cycles[0].items[0].state,'paid');
-  assert.equal((await sibling('state')).family.paid.cycles[0].items[0].state,'todo');
+  const decision={...evidence,op:'choreReview',proof:pending.proof,approve:true};
+  await other('act',decision);
+  await parent('act',decision,400);
+  assert.equal((await kid('state')).family.chores.items[0].state,'done');
+  assert.equal((await sibling('state')).family.chores.items[0].state,'todo');
   assert((await policy()).rules[0].locked);
   const proof={kid:child,rid:r.rid,i:0,date,op:'submit',photo:'data:image/jpeg;base64,/9j/AAAA'};
   await sibling('act',proof,400);

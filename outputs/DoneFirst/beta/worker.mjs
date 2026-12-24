@@ -1,4 +1,4 @@
-// Builds with the same Core, Ledger and lesson engine as the Windows server.
+// Builds with the same Core, Chores and lesson engine as the Windows server.
 // Sites signs in the tester. A separate DoneFirst credential controls device roles.
 const utf8=new TextEncoder(),dayMs=86400000;
 const hex=bytes=>Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
@@ -87,7 +87,7 @@ async function operate(d,route,data,token,now){
    if(!changed&&data.rev===d.rev&&data.minute===t.date+t.time)return {out:{same:true}};
    const devices=parent?d.devices.map(({name,kid,device,seen})=>({device,kid,name,seen,catalog:[]})):[];
    return {save:changed,out:{rev:d.rev+Number(changed),who,t,email:parent?d.address:'',devices,family:Core.scope(f,who.role,auth.kid),
-      refreshed:questions.asOf,checkoutEnabled:false,fundingMode:'practice'}};
+      refreshed:questions.asOf}};
  }
  auth.seen=now;
  if(route==='logout'&&parent){d.devices=d.devices.filter(s=>s!==auth);return save()}
@@ -180,7 +180,7 @@ async function connectionCheck(request,env) {
      }
    }
  }finally{await env.BUCKET.delete(key)}
- return json({storage:'verified',payments:'practice'});
+ return json({storage:'verified'});
 }
 export default {async fetch(request,env){
  try{
@@ -189,7 +189,7 @@ export default {async fetch(request,env){
    if(path==='/beta-status'&&request.method==='GET'){
      if(!env.BUCKET)return tryAgain();
      await env.BUCKET.head('beta/readiness');
-     return json({beta:'connected',payments:'practice',storage:'ready'});
+     return json({beta:'connected',storage:'ready'});
    }
    if(!identity)return error('Open this private beta with the owner’s ChatGPT account.',403);
    if(request.method==='POST'&&/^\/api\/[a-z]+$/.test(path))return await api(request,env,path.slice(5),identity);

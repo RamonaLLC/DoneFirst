@@ -1,6 +1,6 @@
 # DoneFirst private browser beta
 
-For Android installation and the connected USB test, see [Android quick start](ANDROID.md). The hosted family and USB family use separate storage.
+These instructions describe the 0.6 browser build. The earlier hosted link may still serve an older version until the site owner deploys this update.
 
 [Open the private beta](https://donefirst-family-beta-qd3pb0g.bladedzebra1024.chatgpt.site) or scan the code below. The QR contains only this address. You can also find it in **Testing guide** inside DoneFirst.
 
@@ -14,7 +14,7 @@ For Android installation and the connected USB test, see [Android quick start](A
 4. Once the first phone shows **Family home**, open the same link on the second phone. Use the same ChatGPT account at the site gate. On **Welcome back**, choose **Child device** and enter the same DoneFirst test credentials. Name the device, tap **Choose child**, select Sam, then tap **Link device**. If you opened both phones before creating the family, reload the second phone first.
 5. Leave both screens open. **Private beta · Parent** and **Private beta · Child** identify the roles on the main menu. Tap **Testing guide → Check connection** on either phone to verify storage. The check uses an isolated temporary record.
 
-You can use Wi-Fi on one phone and mobile data on the other. You do not need a PC, install, payment details or a developer account for the browser test. The older preview APK and HTML file are offline demos. They do not join this family.
+You can use Wi-Fi on one phone and mobile data on the other. You do not need a PC, installation or a developer account for the browser test. The older preview APK and HTML file are offline demos. They do not join this family.
 
 ## First five minutes
 
@@ -23,28 +23,26 @@ You can use Wi-Fi on one phone and mobile data on the other. You do not need a P
 | Tap **Notes**, write “Ready for a quiz?” and send. | Open the main screen and tap **Got it**. | The note appears automatically. It stays available under **Notes**. |
 | Open **App Access → Puzzle game → Assign a test or chore now**. Keep the math test and tap **Assign rule**. | Open **App Access**, find the test under **Today’s tasks**, and answer five questions. | Puzzle game shows Locked. Four correct answers pass the default test. The completed task turns green and the game shows Open on both phones. A failed attempt offers a new test. |
 | Add a rule to **Web browser** with two chores. | Submit one non-personal photo for each chore. | Approve one photo at a time. The browser indicator stays locked until both pass. The actual browser stays usable. |
-| Open **Paid Chores**. Assign one occurrence of Dishes for $10 and one of Sweep for $6 using individual prices. Choose today, save and add the $16 practice total. | Submit a test photo for Dishes. | Approve it on the parent phone. The child earns $10 in the ledger and $6 remains. App rules stay separate. |
+| Open **Chores** and assign Dishes and Sweep. Select a cutoff for each and save. | Submit a sample photo for each chore on the due day. | Each photo can be approved separately. Approval updates the child’s progress. |
 
-## New paid chore checks
-
-Open a child’s profile in Family Management to select the practice payout destination and schedule. In Paid Chores, set a different deadline on each row, then use Remove chore beside Edit plan to cancel an assignment. [See the detailed test steps](ANDROID.md#test-the-new-features).
+**Remove chore** cancels a single assignment or removes a row from the recurring plan. See the [chore guide](README.md#chores).
 
 ## Try the edges
 
 - **Time limit**. Assign Video player a rule with **Starts → After usage** and one hour. In the app details, add 30 simulated minutes. Check that the task is available early. Completing it now prevents today’s block. On a fresh rule, ignore the warning and add 30 more minutes to see the lock.
 - **New apps**. From App Access open **New apps → Simulate install**. Deny the sample app, check its status on the child phone, then approve it. It moves into App Access.
-- **Daily reset**. Keep a recurring rule and one unpaid chore due today. After midnight in the family time zone, reopen both views. The next sync resets the rule and moves missed work to **Unpaid**. A photo submitted on time remains eligible for review. **Payout** returns missed funds to the parent’s practice ledger.
+- **Daily reset**. At midnight in the family time zone, the next sync resets app rules and moves unfinished chores to Chore history. A photo submitted before its cutoff remains eligible for review.
 - **More children**. Add a sibling in **Family Management**. Send the sibling a note. The first child should never see it. Try **Skip today’s blocks** for one child and check the other child’s rules are unchanged.
 
 ## Troubleshooting and cleanup
 
 - Refreshes run about every three seconds while the page is visible. If the other phone appears behind, close any open dialog, bring the browser to the foreground, then use **Testing guide → Check connection**. Reopen the link in Chrome if the login window or a QR scanner's built-in browser interrupts setup.
 - The private site uses one family per owner, with one DoneFirst role per browser profile. A second tab in that profile shares the role. If you need to change a child assignment, unlink the device from **Family Management** on the parent phone. Browser sessions last up to 14 days. Sign in again if the session expires or browser data is cleared.
-- To end the trial, unlink the child phone while online, then sign out on the parent phone. Remove your ChatGPT session on any shared device separately. To erase test family records, use the parent initials, **Delete family account**, and the confirmation screen. Deletion removes every child, photo, rule, session, note and practice balance in that family.
-- For feedback, record the phone model, OS, browser, steps, expected result and what occurred. Remove identifying details from screenshots. Keep passwords, recovery codes, API keys, child information and financial information private.
+- To end the trial, unlink the child phone while online, then sign out on the parent phone. Remove your ChatGPT session on any shared device separately. To erase test family records, use the parent initials, **Delete family account**, and the confirmation screen. Deletion removes every child, photo, rule, session, note and chore in that family.
+- For feedback, record the phone model, OS, browser, steps, expected result and what occurred. Remove identifying details from screenshots. Keep passwords, recovery codes, API keys, and child information private.
 
 ## What this build proves
 
-The hosted beta uses shared private storage, server-checked roles, grading, photo approvals and a practice ledger. It simulates app installation, usage, blocking and communication rules. It cannot interrupt another app, block calls or texts, restrict a phone, measure device use, or guarantee alerts in the background. Do not rely on it for safety or try calling emergency services. The lesson engine uses a saved reference snapshot. This hosted build has no automated internet refresh, Stripe Checkout, bank connection or real payments.
+The hosted beta uses shared private storage, server-checked roles, grading, photo approvals and chore schedules. It simulates app installation, usage, blocking and communication rules. It cannot interrupt another app, block calls or texts, restrict a phone, measure device use, or guarantee alerts in the background. Do not rely on it for safety or try calling emergency services. The lesson engine uses a saved reference snapshot. This hosted build has no automated internet refresh.
 
-Android hardware testing is pending. Use the [test report](TEST-REPORT.md) for the evidence and [native build guide](BUILD.md) for the separate device testing requirements.
+Android hardware testing is pending. Use the [native build guide](BUILD.md) for the separate device testing requirements.

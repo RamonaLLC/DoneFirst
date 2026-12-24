@@ -7,7 +7,7 @@ const test=process.argv.includes('--check');
 const passphrase=process.env.DF_USB_TEST;
 delete process.env.DF_USB_TEST;
 if(!passphrase)throw Error('Run Start Android Beta on this PC.');
-for(const name of ['STRIPE_TEST_SECRET','STRIPE_WEBHOOK_SECRET','ORIGIN','DAYKEY_DB','DONEFIRST_DATA_KEY'])delete process.env[name];
+for(const name of ['ORIGIN','DAYKEY_DB','DONEFIRST_DATA_KEY'])delete process.env[name];
 const dataKey=createHmac('sha256',passphrase).update('DoneFirst local USB family data v1').digest('hex');
 process.env.DONEFIRST_INVITE=randomBytes(6).toString('hex');
 const parent=makeServer({origin:'',dbFile:test?':memory:':path.join(folder,'usb.sqlite'),dataKey,refreshData:false,usbBeta:true});
@@ -36,17 +36,16 @@ async function check(){
  const secret=(await c('agent')).secret;
  await c('policy',{status:'Testing'},secret);
  const state=await p('state'),date=state.t.date;
- await p('act',{op:'settings',kid,date,age:9,grade:null,numbers:[],payout:{rev:'',period:'daily',destination:'card'}});
- await p('act',{op:'payPlan',rev:'',kid,date,plan:{mode:'fixed',amount:500,source:'bank',items:[{title:'Sweep',kids:[kid],count:1}]}});
- await p('act',{op:'payFund',kid,date,rev:(await p('state')).family.paid.plan.rev,total:500});
- const row=(await c('state')).family.paid.cycles[0].items[0];
+ await p('act',{op:'settings',kid,date,age:9,grade:null,numbers:[]});
+ await p('act',{op:'chorePlan',rev:'',kid,date,plan:{items:[{title:'Sweep',day:Number(date.slice(-2)),kids:[kid],count:1}]}});
+ const row=(await c('state')).family.chores.items[0];
  const meta={item:row.id,date,kid,month:date.slice(0,7)};
- await c('act',{...meta,op:'paySubmit',photo:'data:image/jpeg;base64,/9j/AAAA'});
- const proof=(await p('state')).family.paid.cycles[0].items[0].proof;
- await p('act',{...meta,op:'payReview',proof,approve:true});
+ await c('act',{...meta,op:'choreSubmit',photo:'data:image/jpeg;base64,/9j/AAAA'});
+ const proof=(await p('state')).family.chores.items[0].proof;
+ await p('act',{...meta,op:'choreReview',proof,approve:true});
  const current=(await c('state')).family;
- assert.equal(current.paid.cycles[0].items[0].state,'paid');assert.equal(current.kids[0].payout.period,'daily');assert(!current.kids[0].payout.destination);
- console.log('USB host self-test passed. Local parent, Android HTTPS, device policy, schedule, photo and credit verified.');
+ assert.equal(current.chores.items[0].state,'done');
+ console.log('USB host self-test passed. Local parent, Android HTTPS, device policy, schedule and photo approval verified.');
 }
 function stop(){mobile.close();parent.close();mobile.closeAllConnections();parent.closeAllConnections()}
 (async()=>{
